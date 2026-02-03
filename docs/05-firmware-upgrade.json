@@ -1,0 +1,552 @@
+{
+  "workflow": {
+    "unique_name": "definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ",
+    "name": "firmware-upgrade-wireless-aps",
+    "title": "Firmware Upgrade for Wireless Access Points",
+    "type": "generic.workflow",
+    "base_type": "workflow",
+    "variables": [
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Network ID",
+          "type": "datatype.string",
+          "description": "The Meraki network ID containing the access points to upgrade",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2KB5N7Q8K4pLmY3wKdP8nLzGhTnR2sF",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.secure_string",
+        "properties": {
+          "value": "*****",
+          "scope": "local",
+          "name": "Meraki API Key",
+          "type": "datatype.secure_string",
+          "description": "Meraki Dashboard API Key with firmware management permissions",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2KB5N7R9L5qMnZ4wLeQ9oNzFiYpE3rG",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Target Firmware Version",
+          "type": "datatype.string",
+          "description": "The target firmware version to upgrade to (e.g., 'wireless-28-7-1')",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2KB5N7S8M6nRoP5wMfR1pMzGjZpF4sH",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Upgrade Window",
+          "type": "datatype.string",
+          "description": "Scheduled upgrade time in ISO format (e.g., '2024-12-25T02:00:00Z')",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2KB5N7T9N7oSqQ6wNgS2qNzHkAqG5sI",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "local",
+          "name": "Upgrade Results",
+          "type": "datatype.string",
+          "description": "Summary of firmware upgrade operations performed",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2KB5N7U1O8pTrR7wOhT3rOzIlBrH6sJ",
+        "object_type": "variable_workflow"
+      }
+    ],
+    "properties": {
+      "atomic": {
+        "is_atomic": false
+      },
+      "delete_workflow_instance": false,
+      "description": "This workflow retrieves current firmware information for a Meraki network, validates the target firmware version, and schedules a firmware upgrade for all wireless access points during a specified maintenance window.",
+      "display_name": "Firmware Upgrade for Wireless Access Points",
+      "runtime_user": {
+        "override_target_runtime_user": false,
+        "specify_on_workflow_start": false,
+        "target_default": true
+      },
+      "target": {
+        "execute_on_target_group": false,
+        "execute_on_workflow_target": false,
+        "no_target": true,
+        "specify_on_workflow_start": false
+      }
+    },
+    "object_type": "definition_workflow",
+    "actions": [
+      {
+        "unique_name": "definition_activity_01QR2KB9R8Q7K5mZxK4tMhF7nJyEpWqL6rE",
+        "name": "HTTP Request",
+        "title": "Get Network Firmware Information",
+        "type": "web-service.http_request",
+        "base_type": "activity",
+        "properties": {
+          "accept": "application/json",
+          "action_timeout": 180,
+          "allow_auto_redirect": true,
+          "content_type": "application/json",
+          "continue_on_error_status_code": false,
+          "continue_on_failure": false,
+          "custom_headers": [
+            {
+              "name": "X-Cisco-Meraki-API-Key",
+              "value": "$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.local.variable_workflow_01QR2KB5N7R9L5qMnZ4wLeQ9oNzFiYpE3rG$"
+            }
+          ],
+          "display_name": "Get Network Firmware Information",
+          "method": "GET",
+          "relative_url": "/networks/$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.input.variable_workflow_01QR2KB5N7Q8K4pLmY3wKdP8nLzGhTnR2sF$/firmwareUpgrades",
+          "runtime_user": {
+            "override_target_runtime_user": false,
+            "target_default": true
+          },
+          "skip_execution": false,
+          "target": {
+            "override_workflow_target": true,
+            "target_id": "definition_target_01QR2KB1M7P8K3qWnR9vKcL3nHxFjYpE5sB"
+          }
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_01QR2KBEVM19P6nQsJ8vLcT4kNzGhBpF7rN",
+        "name": "Condition Block",
+        "title": "Check Firmware API Response",
+        "type": "logic.if_else",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": false,
+          "display_name": "Check Firmware API Response",
+          "skip_execution": false
+        },
+        "object_type": "definition_activity",
+        "blocks": [
+          {
+            "unique_name": "definition_activity_01QR2KBJWL29Q7oRtK9wMdU5lOzHiBqG8rO",
+            "name": "Condition Branch",
+            "title": "Success (200)",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_01QR2KB9R8Q7K5mZxK4tMhF7nJyEpWqL6rE.output.status_code$",
+                "operator": "eq",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "Success (200)",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01QR2KBO8N38R8qPwH4wXeL9mKzGjYpD5sF",
+                "name": "Execute Python Script",
+                "title": "Analyze Current Firmware Status",
+                "type": "python3.script",
+                "base_type": "activity",
+                "properties": {
+                  "action_timeout": 180,
+                  "continue_on_failure": false,
+                  "display_name": "Analyze Current Firmware Status",
+                  "script": "import json\nfrom datetime import datetime\n\n# Get firmware status from API response\nfirmware_status = $activity.definition_activity_01QR2KB9R8Q7K5mZxK4tMhF7nJyEpWqL6rE.output.response_body$\ntarget_version = '$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.input.variable_workflow_01QR2KB5N7S8M6nRoP5wMfR1pMzGjZpF4sH$'\nnetwork_id = '$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.input.variable_workflow_01QR2KB5N7Q8K4pLmY3wKdP8nLzGhTnR2sF$'\n\n# Extract wireless products if they exist\nwireless_products = []\nif 'products' in firmware_status:\n    for product in firmware_status['products']:\n        if product.get('product') == 'wireless':\n            wireless_products.append(product)\n\nprint(f\"Found {len(wireless_products)} wireless firmware entries\")\n\n# Determine if upgrade is needed\nupgrade_needed = False\ncurrent_version = \"unknown\"\n\nif wireless_products:\n    current_version = wireless_products[0].get('currentVersion', {}).get('firmware', 'unknown')\n    available_versions = wireless_products[0].get('availableVersions', [])\n    \n    # Check if target version is available\n    target_available = any(v.get('firmware') == target_version for v in available_versions)\n    \n    if target_available and current_version != target_version:\n        upgrade_needed = True\n        print(f\"Upgrade needed: {current_version} -> {target_version}\")\n    elif current_version == target_version:\n        print(f\"Already running target version: {target_version}\")\n    else:\n        print(f\"Target version {target_version} not available\")\nelse:\n    print(\"No wireless products found in firmware status\")\n\n# Create analysis summary\nanalysis = {\n    \"upgrade_needed\": upgrade_needed,\n    \"current_version\": current_version,\n    \"target_version\": target_version,\n    \"wireless_products_count\": len(wireless_products)\n}\n\nanalysis_json = json.dumps(analysis)",
+                  "script_queries": [
+                    {
+                      "script_query": "analysis_json",
+                      "script_query_name": "firmware_analysis",
+                      "script_query_type": "string"
+                    },
+                    {
+                      "script_query": "upgrade_needed",
+                      "script_query_name": "needs_upgrade",
+                      "script_query_type": "boolean"
+                    },
+                    {
+                      "script_query": "current_version",
+                      "script_query_name": "current_firmware",
+                      "script_query_type": "string"
+                    }
+                  ],
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QR2KBT7O48S9rQxI5wYfM1nLzHkCrI6sG",
+                "name": "Condition Block",
+                "title": "Check if Upgrade Needed",
+                "type": "logic.if_else",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": false,
+                  "display_name": "Check if Upgrade Needed",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity",
+                "blocks": [
+                  {
+                    "unique_name": "definition_activity_01QR2KBX6P59T1sRyJ6wZgN2oMzIlDsJ7rH",
+                    "name": "Condition Branch",
+                    "title": "Upgrade Required",
+                    "type": "logic.condition_block",
+                    "base_type": "activity",
+                    "properties": {
+                      "condition": {
+                        "left_operand": "$activity.definition_activity_01QR2KBO8N38R8qPwH4wXeL9mKzGjYpD5sF.output.script_queries.needs_upgrade$",
+                        "operator": "eq",
+                        "right_operand": true
+                      },
+                      "continue_on_failure": false,
+                      "display_name": "Upgrade Required",
+                      "skip_execution": false
+                    },
+                    "object_type": "definition_activity",
+                    "actions": [
+                      {
+                        "unique_name": "definition_activity_01QR2KC25Q68U2tSzK7wAhO3pNzJmEtK8sI",
+                        "name": "Execute Python Script",
+                        "title": "Prepare Upgrade Payload",
+                        "type": "python3.script",
+                        "base_type": "activity",
+                        "properties": {
+                          "action_timeout": 180,
+                          "continue_on_failure": false,
+                          "display_name": "Prepare Upgrade Payload",
+                          "script": "import json\nfrom datetime import datetime\n\n# Get input parameters\ntarget_version = '$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.input.variable_workflow_01QR2KB5N7S8M6nRoP5wMfR1pMzGjZpF4sH$'\nupgrade_window = '$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.input.variable_workflow_01QR2KB5N7T9N7oSqQ6wNgS2qNzHkAqG5sI$'\n\n# Create firmware upgrade payload\nupgrade_payload = {\n    \"products\": {\n        \"wireless\": {\n            \"nextUpgrade\": {\n                \"toVersion\": {\n                    \"firmware\": target_version\n                },\n                \"time\": upgrade_window\n            }\n        }\n    }\n}\n\n# Convert to JSON string\npayload_json = json.dumps(upgrade_payload)\n\nprint(f\"Prepared firmware upgrade payload:\")\nprint(f\"- Target Version: {target_version}\")\nprint(f\"- Scheduled Time: {upgrade_window}\")\nprint(f\"- Payload: {payload_json}\")",
+                          "script_queries": [
+                            {
+                              "script_query": "payload_json",
+                              "script_query_name": "upgrade_payload",
+                              "script_query_type": "string"
+                            }
+                          ],
+                          "skip_execution": false
+                        },
+                        "object_type": "definition_activity"
+                      },
+                      {
+                        "unique_name": "definition_activity_01QR2KC74R79V3uTzL8wBiP4qOzKnFuL9sJ",
+                        "name": "HTTP Request",
+                        "title": "Schedule Firmware Upgrade",
+                        "type": "web-service.http_request",
+                        "base_type": "activity",
+                        "properties": {
+                          "accept": "application/json",
+                          "action_timeout": 300,
+                          "allow_auto_redirect": true,
+                          "content_type": "application/json",
+                          "continue_on_error_status_code": true,
+                          "continue_on_failure": true,
+                          "custom_headers": [
+                            {
+                              "name": "X-Cisco-Meraki-API-Key",
+                              "value": "$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.local.variable_workflow_01QR2KB5N7R9L5qMnZ4wLeQ9oNzFiYpE3rG$"
+                            }
+                          ],
+                          "display_name": "Schedule Firmware Upgrade",
+                          "method": "PUT",
+                          "relative_url": "/networks/$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.input.variable_workflow_01QR2KB5N7Q8K4pLmY3wKdP8nLzGhTnR2sF$/firmwareUpgrades",
+                          "request_body": "$activity.definition_activity_01QR2KC25Q68U2tSzK7wAhO3pNzJmEtK8sI.output.script_queries.upgrade_payload$",
+                          "runtime_user": {
+                            "override_target_runtime_user": false,
+                            "target_default": true
+                          },
+                          "skip_execution": false,
+                          "target": {
+                            "override_workflow_target": true,
+                            "target_id": "definition_target_01QR2KB1M7P8K3qWnR9vKcL3nHxFjYpE5sB"
+                          }
+                        },
+                        "object_type": "definition_activity"
+                      },
+                      {
+                        "unique_name": "definition_activity_01QR2KCC3S81W4vU1M9wCjQ5rPzLoGvM1sK",
+                        "name": "Condition Block",
+                        "title": "Check Upgrade Schedule Result",
+                        "type": "logic.if_else",
+                        "base_type": "activity",
+                        "properties": {
+                          "continue_on_failure": false,
+                          "display_name": "Check Upgrade Schedule Result",
+                          "skip_execution": false
+                        },
+                        "object_type": "definition_activity",
+                        "blocks": [
+                          {
+                            "unique_name": "definition_activity_01QR2KCG2T92X5wV2N1wDkR6sPzMpHwN2sL",
+                            "name": "Condition Branch",
+                            "title": "Upgrade Scheduled Successfully",
+                            "type": "logic.condition_block",
+                            "base_type": "activity",
+                            "properties": {
+                              "condition": {
+                                "left_operand": "$activity.definition_activity_01QR2KC74R79V3uTzL8wBiP4qOzKnFuL9sJ.output.status_code$",
+                                "operator": "eq",
+                                "right_operand": 200
+                              },
+                              "continue_on_failure": false,
+                              "display_name": "Upgrade Scheduled Successfully",
+                              "skip_execution": false
+                            },
+                            "object_type": "definition_activity",
+                            "actions": [
+                              {
+                                "unique_name": "definition_activity_01QR2KCK1U13Y6xW3O2wElS7tQzNqIxO3sM",
+                                "name": "Execute Python Script",
+                                "title": "Generate Success Summary",
+                                "type": "python3.script",
+                                "base_type": "activity",
+                                "properties": {
+                                  "action_timeout": 60,
+                                  "continue_on_failure": false,
+                                  "display_name": "Generate Success Summary",
+                                  "script": "import json\nfrom datetime import datetime\n\n# Get workflow information\nnetwork_id = '$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.input.variable_workflow_01QR2KB5N7Q8K4pLmY3wKdP8nLzGhTnR2sF$'\ntarget_version = '$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.input.variable_workflow_01QR2KB5N7S8M6nRoP5wMfR1pMzGjZpF4sH$'\nupgrade_window = '$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.input.variable_workflow_01QR2KB5N7T9N7oSqQ6wNgS2qNzHkAqG5sI$'\ncurrent_version = '$activity.definition_activity_01QR2KBO8N38R8qPwH4wXeL9mKzGjYpD5sF.output.script_queries.current_firmware$'\n\n# Create success summary\ntimestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')\nsuccess_summary = f\"\"\"Firmware Upgrade Scheduled Successfully\n========================================\nTimestamp: {timestamp}\nNetwork ID: {network_id}\nOperation: Schedule Firmware Upgrade for Wireless APs\n\nUpgrade Details:\n- Current Version: {current_version}\n- Target Version: {target_version}\n- Scheduled Time: {upgrade_window}\n- Status: SCHEDULED\n\nNext Steps:\n- Firmware upgrade will begin automatically at the scheduled time\n- Access points will reboot during the upgrade process\n- Monitor network status during the upgrade window\n- Verify successful completion after the upgrade\n\nNote: The upgrade affects all wireless access points in the network.\nDevices will be unavailable during the upgrade process (typically 5-10 minutes per device).\n\"\"\"\n\nprint(success_summary)",
+                                  "script_queries": [
+                                    {
+                                      "script_query": "success_summary",
+                                      "script_query_name": "upgrade_success_report",
+                                      "script_query_type": "string"
+                                    }
+                                  ],
+                                  "skip_execution": false
+                                },
+                                "object_type": "definition_activity"
+                              },
+                              {
+                                "unique_name": "definition_activity_01QR2KCP0V24Z7yX4P3wFmT8uRzOrJyP4sN",
+                                "name": "Set Variables",
+                                "title": "Store Success Results",
+                                "type": "core.set_multiple_variables",
+                                "base_type": "activity",
+                                "properties": {
+                                  "continue_on_failure": false,
+                                  "display_name": "Store Upgrade Success Results",
+                                  "skip_execution": false,
+                                  "variables_to_update": [
+                                    {
+                                      "variable_to_update": "$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.local.variable_workflow_01QR2KB5N7U1O8pTrR7wOhT3rOzIlBrH6sJ$",
+                                      "variable_value_new": "$activity.definition_activity_01QR2KCK1U13Y6xW3O2wElS7tQzNqIxO3sM.output.script_queries.upgrade_success_report$"
+                                    }
+                                  ]
+                                },
+                                "object_type": "definition_activity"
+                              }
+                            ]
+                          },
+                          {
+                            "unique_name": "definition_activity_01QR2KCT9W35A8zY5Q4wGnU9vSzPsKzQ5sO",
+                            "name": "Condition Branch",
+                            "title": "Upgrade Schedule Failed",
+                            "type": "logic.condition_block",
+                            "base_type": "activity",
+                            "properties": {
+                              "condition": {
+                                "left_operand": "$activity.definition_activity_01QR2KC74R79V3uTzL8wBiP4qOzKnFuL9sJ.output.status_code$",
+                                "operator": "ne",
+                                "right_operand": 200
+                              },
+                              "continue_on_failure": false,
+                              "display_name": "Upgrade Schedule Failed",
+                              "skip_execution": false
+                            },
+                            "object_type": "definition_activity",
+                            "actions": [
+                              {
+                                "unique_name": "definition_activity_01QR2KCX8X46B9Az6R5wHoV1wTzQtLzR6sP",
+                                "name": "Set Variables",
+                                "title": "Set Schedule Error Message",
+                                "type": "core.set_multiple_variables",
+                                "base_type": "activity",
+                                "properties": {
+                                  "continue_on_failure": false,
+                                  "display_name": "Set Schedule Error Message",
+                                  "skip_execution": false,
+                                  "variables_to_update": [
+                                    {
+                                      "variable_to_update": "$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.local.variable_workflow_01QR2KB5N7U1O8pTrR7wOhT3rOzIlBrH6sJ$",
+                                      "variable_value_new": "Failed to schedule firmware upgrade. HTTP Status: $activity.definition_activity_01QR2KC74R79V3uTzL8wBiP4qOzKnFuL9sJ.output.status_code$. Please check the target firmware version and upgrade window format."
+                                    }
+                                  ]
+                                },
+                                "object_type": "definition_activity"
+                              },
+                              {
+                                "unique_name": "definition_activity_01QR2KD17Y57C1BA7S6wIpW2xUzRuMzS7sQ",
+                                "name": "Completed",
+                                "title": "Workflow Failed - Schedule Error",
+                                "type": "logic.completed",
+                                "base_type": "activity",
+                                "properties": {
+                                  "completion_type": "failed-completed",
+                                  "continue_on_failure": false,
+                                  "display_name": "Workflow Failed - Schedule Error",
+                                  "result_message": "Failed to schedule firmware upgrade for network: $workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.input.variable_workflow_01QR2KB5N7Q8K4pLmY3wKdP8nLzGhTnR2sF$ (Status: $activity.definition_activity_01QR2KC74R79V3uTzL8wBiP4qOzKnFuL9sJ.output.status_code$)",
+                                  "skip_execution": false
+                                },
+                                "object_type": "definition_activity"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "unique_name": "definition_activity_01QR2KD58Z68D2CB8T7wJqX3yVzSvNzT8sR",
+                    "name": "Condition Branch",
+                    "title": "No Upgrade Needed",
+                    "type": "logic.condition_block",
+                    "base_type": "activity",
+                    "properties": {
+                      "condition": {
+                        "left_operand": "$activity.definition_activity_01QR2KBO8N38R8qPwH4wXeL9mKzGjYpD5sF.output.script_queries.needs_upgrade$",
+                        "operator": "eq",
+                        "right_operand": false
+                      },
+                      "continue_on_failure": false,
+                      "display_name": "No Upgrade Needed",
+                      "skip_execution": false
+                    },
+                    "object_type": "definition_activity",
+                    "actions": [
+                      {
+                        "unique_name": "definition_activity_01QR2KD91A79E3DC9U8wKrY4zWzTwOzU9sS",
+                        "name": "Set Variables",
+                        "title": "Set No Upgrade Message",
+                        "type": "core.set_multiple_variables",
+                        "base_type": "activity",
+                        "properties": {
+                          "continue_on_failure": false,
+                          "display_name": "Set No Upgrade Needed Message",
+                          "skip_execution": false,
+                          "variables_to_update": [
+                            {
+                              "variable_to_update": "$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.local.variable_workflow_01QR2KB5N7U1O8pTrR7wOhT3rOzIlBrH6sJ$",
+                              "variable_value_new": "No firmware upgrade needed. Current version: $activity.definition_activity_01QR2KBO8N38R8qPwH4wXeL9mKzGjYpD5sF.output.script_queries.current_firmware$ matches target version: $workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.input.variable_workflow_01QR2KB5N7S8M6nRoP5wMfR1pMzGjZpF4sH$ or target version is not available."
+                            }
+                          ]
+                        },
+                        "object_type": "definition_activity"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "unique_name": "definition_activity_01QR2KDD0B8AF4ED1V9wLsZ5AXzUxPzV1sT",
+            "name": "Condition Branch",
+            "title": "API Error",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_01QR2KB9R8Q7K5mZxK4tMhF7nJyEpWqL6rE.output.status_code$",
+                "operator": "ne",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "API Error",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01QR2KDH9C9BG5FE2W1wMtA6BYzVyQzW2sU",
+                "name": "Set Variables",
+                "title": "Set API Error Message",
+                "type": "core.set_multiple_variables",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": false,
+                  "display_name": "Set API Error Message",
+                  "skip_execution": false,
+                  "variables_to_update": [
+                    {
+                      "variable_to_update": "$workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.local.variable_workflow_01QR2KB5N7U1O8pTrR7wOhT3rOzIlBrH6sJ$",
+                      "variable_value_new": "Failed to retrieve firmware information. HTTP Status: $activity.definition_activity_01QR2KB9R8Q7K5mZxK4tMhF7nJyEpWqL6rE.output.status_code$. Please check your API key permissions and network ID."
+                    }
+                  ]
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QR2KDLBD1CH6GF3X2wNuB7CZzWzRzX3sV",
+                "name": "Completed",
+                "title": "Workflow Failed - API Error",
+                "type": "logic.completed",
+                "base_type": "activity",
+                "properties": {
+                  "completion_type": "failed-completed",
+                  "continue_on_failure": false,
+                  "display_name": "Workflow Failed - API Error",
+                  "result_message": "Failed to retrieve firmware information for network: $workflow.definition_workflow_01QR2KB5N7P8K3mZqH7wXdR2L9mGvJeN9sQ.input.variable_workflow_01QR2KB5N7Q8K4pLmY3wKdP8nLzGhTnR2sF$ (Status: $activity.definition_activity_01QR2KB9R8Q7K5mZxK4tMhF7nJyEpWqL6rE.output.status_code$)",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "categories": [
+      "category_01QR2KB6NZQFK4pLnY4wMeR7jHzFgTsC2rO"
+    ]
+  },
+  "categories": {
+    "category_01QR2KB6NZQFK4pLnY4wMeR7jHzFgTsC2rO": {
+      "unique_name": "category_01QR2KB6NZQFK4pLnY4wMeR7jHzFgTsC2rO",
+      "name": "University Network Operations",
+      "title": "University Network Operations",
+      "type": "basic.category",
+      "base_type": "category",
+      "category_type": "custom",
+      "object_type": "category"
+    }
+  },
+  "targets": {
+    "definition_target_01QR2KB1M7P8K3qWnR9vKcL3nHxFjYpE5sB": {
+      "unique_name": "definition_target_01QR2KB1M7P8K3qWnR9vKcL3nHxFjYpE5sB",
+      "name": "Meraki Dashboard API",
+      "title": "Meraki Dashboard API v1",
+      "type": "web-service.endpoint",
+      "base_type": "target",
+      "object_type": "definition_target",
+      "properties": {
+        "disable_certificate_validation": false,
+        "display_name": "Meraki Dashboard API v1",
+        "host": "api.meraki.com",
+        "ignore_proxy": false,
+        "no_runtime_user": true,
+        "path": "/api/v1",
+        "protocol": "https"
+      }
+    }
+  }
+}

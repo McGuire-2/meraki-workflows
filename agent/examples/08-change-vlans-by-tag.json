@@ -1,0 +1,681 @@
+{
+  "workflow": {
+    "unique_name": "definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR",
+    "name": "change-vlan-65-to-55-by-tag",
+    "title": "Change Access VLAN 65 to 55 by Network and Device Tags",
+    "type": "generic.workflow",
+    "base_type": "workflow",
+    "variables": [
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Organization ID",
+          "type": "datatype.string",
+          "description": "The Meraki Organization ID (Milwaukee org)",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_03CW4M0Q0AR694aHdP7yAfT4oMaIkYrF5uG",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Network Tag",
+          "type": "datatype.string",
+          "description": "Tag to filter networks (e.g., 'Milwaukee', 'campus-north'). Only networks with this tag will be processed.",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_03CW4M0Q0BS7A5bIeQ8zBgU5pNbJlZsG6vH",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Device Tag",
+          "type": "datatype.string",
+          "description": "Tag to filter switches within matched networks (e.g., 'floor-2', 'dorm-switches'). Only switches with this tag will have ports updated.",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_03CW4M0Q0CT8B6cJfR9aChV6qOcKmAtH7wI",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.integer",
+        "properties": {
+          "value": 65,
+          "scope": "input",
+          "name": "Current VLAN",
+          "type": "datatype.integer",
+          "description": "Only change ports currently on this VLAN (default: 65)",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_03CW4M0Q0DU9C7dKgS0bDiW7rPdLnBuI8xJ",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.integer",
+        "properties": {
+          "value": 55,
+          "scope": "input",
+          "name": "Target VLAN",
+          "type": "datatype.integer",
+          "description": "Set matching access ports to this VLAN (default: 55)",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_03CW4M0Q0EV0D8eLhT1cEjX8sPeLoCvJ9yK",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.secure_string",
+        "properties": {
+          "value": "*****",
+          "scope": "local",
+          "name": "Meraki API Key",
+          "type": "datatype.secure_string",
+          "description": "Meraki Dashboard API Key",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_03CW4M0Q0FW1E9fMiU2dFkY9tQfMpbD0S3yL",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "output",
+          "name": "Results Summary",
+          "type": "datatype.string",
+          "description": "Full summary of all changes made across networks and switches",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_03CW4M0Q0GX2F0gNjV3eGlZ0uRgNqcE1T4zM",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "local",
+          "name": "Running Log",
+          "type": "datatype.string",
+          "description": "Accumulates results as workflow processes each switch",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_03CW4M0Q0HY3G1hOkW4fHmA1vShOrfF2U5aN",
+        "object_type": "variable_workflow"
+      }
+    ],
+    "properties": {
+      "atomic": {
+        "is_atomic": false
+      },
+      "delete_workflow_instance": false,
+      "description": "Finds all networks in the Milwaukee organization matching a network tag, then finds all switches matching a device tag within those networks, and changes every access port currently on VLAN 65 to VLAN 55. Trunk ports and ports on other VLANs are skipped.",
+      "display_name": "Change Access VLAN 65 to 55 by Network and Device Tags",
+      "runtime_user": {
+        "override_target_runtime_user": false,
+        "specify_on_workflow_start": false,
+        "target_default": true
+      },
+      "target": {
+        "execute_on_target_group": false,
+        "execute_on_workflow_target": false,
+        "no_target": true,
+        "specify_on_workflow_start": false
+      }
+    },
+    "object_type": "definition_workflow",
+    "actions": [
+      {
+        "unique_name": "definition_activity_03CW4M0S1T1P64bLcN3oQiH8pKzGrXuM7sF",
+        "name": "HTTP Request",
+        "title": "Get Networks by Tag",
+        "type": "web-service.http_request",
+        "base_type": "activity",
+        "properties": {
+          "accept": "application/json",
+          "action_timeout": 180,
+          "content_type": "application/json",
+          "continue_on_error_status_code": true,
+          "continue_on_failure": false,
+          "custom_headers": [
+            {
+              "name": "X-Cisco-Meraki-API-Key",
+              "value": "$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.local.variable_workflow_03CW4M0Q0FW1E9fMiU2dFkY9tQfMpbD0S3yL$"
+            }
+          ],
+          "description": "Get all networks in the organization filtered by the specified network tag",
+          "display_name": "Get Networks by Tag",
+          "method": "GET",
+          "relative_url": "/organizations/$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.input.variable_workflow_03CW4M0Q0AR694aHdP7yAfT4oMaIkYrF5uG$/networks?tags[]=$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.input.variable_workflow_03CW4M0Q0BS7A5bIeQ8zBgU5pNbJlZsG6vH$&tagsFilterType=withAnyTags",
+          "runtime_user": {
+            "override_target_runtime_user": false,
+            "target_default": true
+          },
+          "skip_execution": false,
+          "target": {
+            "override_workflow_target": true,
+            "target_id": "definition_target_03CW4M0MERAKI_API_TARGET001"
+          }
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_03CW4M0S2U2Q75cMdO4pRjI9qLaHsYvN8tG",
+        "name": "Condition Block",
+        "title": "Check Networks Response",
+        "type": "logic.if_else",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": false,
+          "display_name": "Check Networks Response",
+          "skip_execution": false
+        },
+        "object_type": "definition_activity",
+        "blocks": [
+          {
+            "unique_name": "definition_activity_03CW4M0S2V3R86dNeP5qSkJ0rMbItZwO9uH",
+            "name": "Condition Branch",
+            "title": "API Error",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_03CW4M0S1T1P64bLcN3oQiH8pKzGrXuM7sF.output.status_code$",
+                "operator": "ne",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "API Error",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_03CW4M0S2W4S97eOfQ6rTlK1sNcJuAxP0vI",
+                "name": "Completed",
+                "title": "Failed - Could Not Get Networks",
+                "type": "logic.completed",
+                "base_type": "activity",
+                "properties": {
+                  "completion_type": "failed-completed",
+                  "continue_on_failure": false,
+                  "display_name": "Failed - Could Not Get Networks",
+                  "result_message": "Failed to retrieve networks from organization. HTTP Status: $activity.definition_activity_03CW4M0S1T1P64bLcN3oQiH8pKzGrXuM7sF.output.status_code$. Verify your Organization ID and API key.",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "unique_name": "definition_activity_03CW4M0T3X5T08fPgR7sUmL2tOdKvByQ1wJ",
+        "name": "Execute Python Script",
+        "title": "Extract Network IDs",
+        "type": "python3.script",
+        "base_type": "activity",
+        "properties": {
+          "action_timeout": 180,
+          "continue_on_failure": false,
+          "description": "Parse the networks response and extract network IDs and names for processing",
+          "display_name": "Extract Network IDs",
+          "script": "import json\n\nnetworks = json.loads('''$activity.definition_activity_03CW4M0S1T1P64bLcN3oQiH8pKzGrXuM7sF.output.response_body$''')\n\nnetwork_list = []\nfor net in networks:\n    network_list.append({\n        'id': net['id'],\n        'name': net.get('name', 'Unnamed Network'),\n        'tags': net.get('tags', [])\n    })\n\nnetwork_json = json.dumps(network_list)\nnetwork_count = len(network_list)\nprint(f'Found {network_count} networks matching tag')",
+          "script_queries": [
+            {
+              "script_query": "network_json",
+              "script_query_name": "network_list_json",
+              "script_query_type": "string"
+            },
+            {
+              "script_query": "network_count",
+              "script_query_name": "network_count",
+              "script_query_type": "integer"
+            }
+          ],
+          "skip_execution": false
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_03CW4M0T4Y6U19gQhS8tVnM3uPeLoaCzR2xK",
+        "name": "Condition Block",
+        "title": "Check if Networks Found",
+        "type": "logic.if_else",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": false,
+          "display_name": "Check if Networks Found",
+          "skip_execution": false
+        },
+        "object_type": "definition_activity",
+        "blocks": [
+          {
+            "unique_name": "definition_activity_03CW4M0T4Z7V20hRiT9uWoN4vQfMpbD0S3yL",
+            "name": "Condition Branch",
+            "title": "No Networks Found",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_03CW4M0T3X5T08fPgR7sUmL2tOdKvByQ1wJ.output.script_queries.network_count$",
+                "operator": "eq",
+                "right_operand": 0
+              },
+              "continue_on_failure": false,
+              "display_name": "No Networks Found",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_03CW4M0T501W31iSjU0vXpO5wRgNqcE1T4zM",
+                "name": "Completed",
+                "title": "No Networks Match Tag",
+                "type": "logic.completed",
+                "base_type": "activity",
+                "properties": {
+                  "completion_type": "failed-completed",
+                  "continue_on_failure": false,
+                  "display_name": "No Networks Match Tag",
+                  "result_message": "No networks found with the specified tag in this organization. Verify the network tag is correct.",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "unique_name": "definition_activity_03CW4M0U512X42jTkV1wYqP6xShOrfF2U5aN",
+        "name": "Read Table from JSON",
+        "title": "Parse Network List for Iteration",
+        "type": "corejava.read_table_from_json",
+        "base_type": "activity",
+        "properties": {
+          "action_timeout": 180,
+          "continue_on_failure": false,
+          "description": "Convert network list to iterable table",
+          "display_name": "Parse Network List for Iteration",
+          "input_json": "$activity.definition_activity_03CW4M0T3X5T08fPgR7sUmL2tOdKvByQ1wJ.output.script_queries.network_list_json$",
+          "jsonpath_query": "$",
+          "skip_execution": false,
+          "table_columns": [
+            {
+              "column_name": "id",
+              "column_type": "string"
+            },
+            {
+              "column_name": "name",
+              "column_type": "string"
+            }
+          ]
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_03CW4M0V623Y53kUlW2xZrQ7yTiPsgG3V6bO",
+        "name": "For Each",
+        "title": "Process Each Network",
+        "type": "logic.for_each",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": true,
+          "description": "Iterate through each tagged network to find switches and update ports",
+          "display_name": "Process Each Network",
+          "skip_execution": false,
+          "source_array": "$activity.definition_activity_03CW4M0U512X42jTkV1wYqP6xShOrfF2U5aN.output.read_table_from_json$"
+        },
+        "object_type": "definition_activity",
+        "actions": [
+          {
+            "unique_name": "definition_activity_03CW4M0W734Z64lVmX3yAsR8zUjQthH4W7cP",
+            "name": "HTTP Request",
+            "title": "Get Devices in Network",
+            "type": "web-service.http_request",
+            "base_type": "activity",
+            "properties": {
+              "accept": "application/json",
+              "action_timeout": 180,
+              "content_type": "application/json",
+              "continue_on_error_status_code": true,
+              "continue_on_failure": true,
+              "custom_headers": [
+                {
+                  "name": "X-Cisco-Meraki-API-Key",
+                  "value": "$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.local.variable_workflow_03CW4M0Q0FW1E9fMiU2dFkY9tQfMpbD0S3yL$"
+                }
+              ],
+              "description": "Get all devices in this network to find tagged switches",
+              "display_name": "Get Devices in Network",
+              "method": "GET",
+              "relative_url": "/networks/$activity.definition_activity_03CW4M0V623Y53kUlW2xZrQ7yTiPsgG3V6bO.input.source_array[@].id$/devices",
+              "runtime_user": {
+                "override_target_runtime_user": false,
+                "target_default": true
+              },
+              "skip_execution": false,
+              "target": {
+                "override_workflow_target": true,
+                "target_id": "definition_target_03CW4M0MERAKI_API_TARGET001"
+              }
+            },
+            "object_type": "definition_activity"
+          },
+          {
+            "unique_name": "definition_activity_03CW4M0X845A75mWnY4zBtS9aVkRuiI5X8dQ",
+            "name": "Execute Python Script",
+            "title": "Filter Tagged Switches",
+            "type": "python3.script",
+            "base_type": "activity",
+            "properties": {
+              "action_timeout": 180,
+              "continue_on_failure": false,
+              "description": "Filter devices for switches (MS models) that have the specified device tag",
+              "display_name": "Filter Tagged Switches",
+              "script": "import json\n\ndevices = json.loads('''$activity.definition_activity_03CW4M0W734Z64lVmX3yAsR8zUjQthH4W7cP.output.response_body$''')\ndevice_tag = '''$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.input.variable_workflow_03CW4M0Q0CT8B6cJfR9aChV6qOcKmAtH7wI$'''\n\nswitches = []\nfor device in devices:\n    model = device.get('model', '')\n    tags = device.get('tags', [])\n    # Filter: must be a switch (MS) AND have the specified tag\n    if model.startswith('MS') and device_tag in tags:\n        switches.append({\n            'serial': device['serial'],\n            'name': device.get('name', 'Unnamed Switch'),\n            'model': model\n        })\n\nswitch_json = json.dumps(switches)\nswitch_count = len(switches)\nprint(f'Found {switch_count} tagged switches in network')",
+              "script_queries": [
+                {
+                  "script_query": "switch_json",
+                  "script_query_name": "switch_list_json",
+                  "script_query_type": "string"
+                },
+                {
+                  "script_query": "switch_count",
+                  "script_query_name": "switch_count",
+                  "script_query_type": "integer"
+                }
+              ],
+              "skip_execution": false
+            },
+            "object_type": "definition_activity"
+          },
+          {
+            "unique_name": "definition_activity_03CW4M0X956B86nXoZ5aCtT0bWlSviJ6Y9eR",
+            "name": "Condition Block",
+            "title": "Check if Tagged Switches Found",
+            "type": "logic.if_else",
+            "base_type": "activity",
+            "properties": {
+              "continue_on_failure": false,
+              "display_name": "Check if Tagged Switches Found",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "blocks": [
+              {
+                "unique_name": "definition_activity_03CW4M0X967C97oYpA6bDuU1cXmTwjK7Z0fS",
+                "name": "Condition Branch",
+                "title": "No Tagged Switches - Skip Network",
+                "type": "logic.condition_block",
+                "base_type": "activity",
+                "properties": {
+                  "condition": {
+                    "left_operand": "$activity.definition_activity_03CW4M0X845A75mWnY4zBtS9aVkRuiI5X8dQ.output.script_queries.switch_count$",
+                    "operator": "eq",
+                    "right_operand": 0
+                  },
+                  "continue_on_failure": false,
+                  "display_name": "No Tagged Switches - Skip Network",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity",
+                "actions": [
+                  {
+                    "unique_name": "definition_activity_03CW4M0X978D08pZqB7cEvV2dYnUxkL8A1gT",
+                    "name": "Continue",
+                    "title": "Skip to Next Network",
+                    "type": "logic.continue",
+                    "base_type": "activity",
+                    "properties": {
+                      "continue_on_failure": false,
+                      "display_name": "Skip to Next Network",
+                      "skip_execution": false
+                    },
+                    "object_type": "definition_activity"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "unique_name": "definition_activity_03CW4M0YA89E19qArC8dFwW3eZoVylM9B2hU",
+            "name": "Read Table from JSON",
+            "title": "Parse Switch List",
+            "type": "corejava.read_table_from_json",
+            "base_type": "activity",
+            "properties": {
+              "action_timeout": 180,
+              "continue_on_failure": false,
+              "display_name": "Parse Switch List",
+              "input_json": "$activity.definition_activity_03CW4M0X845A75mWnY4zBtS9aVkRuiI5X8dQ.output.script_queries.switch_list_json$",
+              "jsonpath_query": "$",
+              "skip_execution": false,
+              "table_columns": [
+                {
+                  "column_name": "serial",
+                  "column_type": "string"
+                },
+                {
+                  "column_name": "name",
+                  "column_type": "string"
+                },
+                {
+                  "column_name": "model",
+                  "column_type": "string"
+                }
+              ]
+            },
+            "object_type": "definition_activity"
+          },
+          {
+            "unique_name": "definition_activity_03CW4M0ZB90F20rBsD9eGxX4fApWzmN0C3iV",
+            "name": "For Each",
+            "title": "Process Each Tagged Switch",
+            "type": "logic.for_each",
+            "base_type": "activity",
+            "properties": {
+              "continue_on_failure": true,
+              "description": "Get ports on each tagged switch and update VLAN 65 → 55",
+              "display_name": "Process Each Tagged Switch",
+              "skip_execution": false,
+              "source_array": "$activity.definition_activity_03CW4M0YA89E19qArC8dFwW3eZoVylM9B2hU.output.read_table_from_json$"
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_03CW4M10C01G31sCtE0fHyY5gBqXanO1D4jW",
+                "name": "HTTP Request",
+                "title": "Get Switch Ports",
+                "type": "web-service.http_request",
+                "base_type": "activity",
+                "properties": {
+                  "accept": "application/json",
+                  "action_timeout": 180,
+                  "content_type": "application/json",
+                  "continue_on_error_status_code": true,
+                  "continue_on_failure": true,
+                  "custom_headers": [
+                    {
+                      "name": "X-Cisco-Meraki-API-Key",
+                      "value": "$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.local.variable_workflow_03CW4M0Q0FW1E9fMiU2dFkY9tQfMpbD0S3yL$"
+                    }
+                  ],
+                  "description": "Get all ports on this switch",
+                  "display_name": "Get Switch Ports",
+                  "method": "GET",
+                  "relative_url": "/devices/$activity.definition_activity_03CW4M0ZB90F20rBsD9eGxX4fApWzmN0C3iV.input.source_array[@].serial$/switch/ports",
+                  "runtime_user": {
+                    "override_target_runtime_user": false,
+                    "target_default": true
+                  },
+                  "skip_execution": false,
+                  "target": {
+                    "override_workflow_target": true,
+                    "target_id": "definition_target_03CW4M0MERAKI_API_TARGET001"
+                  }
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_03CW4M11D12H42tDuF1gIzZ6hCrYboP2E5kX",
+                "name": "Execute Python Script",
+                "title": "Update VLAN 65 Ports to 55",
+                "type": "python3.script",
+                "base_type": "activity",
+                "properties": {
+                  "action_timeout": 300,
+                  "continue_on_failure": true,
+                  "description": "Find all access ports on VLAN 65 and change them to VLAN 55 via API",
+                  "display_name": "Update VLAN 65 Ports to 55",
+                  "script": "import json\nimport http.client\nimport ssl\nimport time\n\n# Parse inputs\nports = json.loads('''$activity.definition_activity_03CW4M10C01G31sCtE0fHyY5gBqXanO1D4jW.output.response_body$''')\nswitch_serial = '''$activity.definition_activity_03CW4M0ZB90F20rBsD9eGxX4fApWzmN0C3iV.input.source_array[@].serial$'''\nswitch_name = '''$activity.definition_activity_03CW4M0ZB90F20rBsD9eGxX4fApWzmN0C3iV.input.source_array[@].name$'''\nnetwork_name = '''$activity.definition_activity_03CW4M0V623Y53kUlW2xZrQ7yTiPsgG3V6bO.input.source_array[@].name$'''\ncurrent_vlan = $workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.input.variable_workflow_03CW4M0Q0DU9C7dKgS0bDiW7rPdLnBuI8xJ$\ntarget_vlan = $workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.input.variable_workflow_03CW4M0Q0EV0D8eLhT1cEjX8sPeLoCvJ9yK$\napi_key = '''$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.local.variable_workflow_03CW4M0Q0FW1E9fMiU2dFkY9tQfMpbD0S3yL$'''\n\nupdated = 0\nskipped = 0\nerrors = 0\nresults = []\n\n# HTTPS connection to Meraki API\nctx = ssl.create_default_context()\nconn = http.client.HTTPSConnection('api.meraki.com', context=ctx)\nheaders = {\n    'X-Cisco-Meraki-API-Key': api_key,\n    'Content-Type': 'application/json',\n    'Accept': 'application/json'\n}\n\nfor port in ports:\n    port_id = port.get('portId', '')\n    port_type = port.get('type', 'access')\n    port_vlan = port.get('vlan', 0)\n    \n    # Skip non-access ports\n    if port_type != 'access':\n        skipped += 1\n        continue\n    \n    # Only change ports currently on the source VLAN\n    if port_vlan != current_vlan:\n        skipped += 1\n        continue\n    \n    # Update port VLAN\n    body = json.dumps({'vlan': target_vlan})\n    try:\n        conn.request('PUT', f'/api/v1/devices/{switch_serial}/switch/ports/{port_id}', body=body, headers=headers)\n        resp = conn.getresponse()\n        resp.read()\n        \n        if resp.status == 200:\n            updated += 1\n            results.append(f'  Port {port_id}: VLAN {current_vlan} -> {target_vlan} OK')\n        elif resp.status == 429:\n            # Rate limited - wait and retry\n            time.sleep(2)\n            conn.request('PUT', f'/api/v1/devices/{switch_serial}/switch/ports/{port_id}', body=body, headers=headers)\n            resp = conn.getresponse()\n            resp.read()\n            if resp.status == 200:\n                updated += 1\n                results.append(f'  Port {port_id}: VLAN {current_vlan} -> {target_vlan} OK (retry)')\n            else:\n                errors += 1\n                results.append(f'  Port {port_id}: FAILED after retry (HTTP {resp.status})')\n        else:\n            errors += 1\n            results.append(f'  Port {port_id}: FAILED (HTTP {resp.status})')\n    except Exception as e:\n        errors += 1\n        results.append(f'  Port {port_id}: ERROR ({str(e)})')\n\nconn.close()\n\nswitch_summary = f'\\n[{network_name}] {switch_name} ({switch_serial}): {updated} changed, {skipped} skipped, {errors} errors'\nif results:\n    switch_summary += '\\n' + '\\n'.join(results)\n\nprint(switch_summary)",
+                  "script_queries": [
+                    {
+                      "script_query": "updated",
+                      "script_query_name": "ports_updated",
+                      "script_query_type": "integer"
+                    },
+                    {
+                      "script_query": "skipped",
+                      "script_query_name": "ports_skipped",
+                      "script_query_type": "integer"
+                    },
+                    {
+                      "script_query": "switch_summary",
+                      "script_query_name": "switch_log",
+                      "script_query_type": "string"
+                    }
+                  ],
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_03CW4M12E23I53uEvG2hJaA7iDsZcpQ3F6lY",
+                "name": "Set Variables",
+                "title": "Append to Running Log",
+                "type": "core.set_multiple_variables",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": false,
+                  "display_name": "Append to Running Log",
+                  "skip_execution": false,
+                  "variables_to_update": [
+                    {
+                      "variable_to_update": "$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.local.variable_workflow_03CW4M0Q0HY3G1hOkW4fHmA1vShOrfF2U5aN$",
+                      "variable_value_new": "$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.local.variable_workflow_03CW4M0Q0HY3G1hOkW4fHmA1vShOrfF2U5aN$$activity.definition_activity_03CW4M11D12H42tDuF1gIzZ6hCrYboP2E5kX.output.script_queries.switch_log$"
+                    }
+                  ]
+                },
+                "object_type": "definition_activity"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "unique_name": "definition_activity_03CW4M13F34J64vFwH3iKbB8jEtAdqR4G7mZ",
+        "name": "Execute Python Script",
+        "title": "Generate Final Summary",
+        "type": "python3.script",
+        "base_type": "activity",
+        "properties": {
+          "action_timeout": 180,
+          "continue_on_failure": false,
+          "description": "Compile the final results summary",
+          "display_name": "Generate Final Summary",
+          "script": "current_vlan = $workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.input.variable_workflow_03CW4M0Q0DU9C7dKgS0bDiW7rPdLnBuI8xJ$\ntarget_vlan = $workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.input.variable_workflow_03CW4M0Q0EV0D8eLhT1cEjX8sPeLoCvJ9yK$\nnetwork_tag = '''$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.input.variable_workflow_03CW4M0Q0BS7A5bIeQ8zBgU5pNbJlZsG6vH$'''\ndevice_tag = '''$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.input.variable_workflow_03CW4M0Q0CT8B6cJfR9aChV6qOcKmAtH7wI$'''\nlog = '''$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.local.variable_workflow_03CW4M0Q0HY3G1hOkW4fHmA1vShOrfF2U5aN$'''\n\nsummary = '=== VLAN Migration Summary ===\\n'\nsummary += f'Operation: Change VLAN {current_vlan} -> {target_vlan}\\n'\nsummary += f'Network filter: tag = {network_tag}\\n'\nsummary += f'Device filter: tag = {device_tag}\\n'\nsummary += f'===========================\\n'\nsummary += log\nsummary += '\\n=== Complete ==='\n\nprint(summary)",
+          "script_queries": [
+            {
+              "script_query": "summary",
+              "script_query_name": "final_summary",
+              "script_query_type": "string"
+            }
+          ],
+          "skip_execution": false
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_03CW4M14G45K75wGxI4jLcC9kFuBeqS5H8nA",
+        "name": "Set Variables",
+        "title": "Set Output Results",
+        "type": "core.set_multiple_variables",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": false,
+          "display_name": "Set Output Results",
+          "skip_execution": false,
+          "variables_to_update": [
+            {
+              "variable_to_update": "$workflow.definition_workflow_03CW4M0QO5H9N4mBrJ1yZes3N9oIxLgP0uR.output.variable_workflow_03CW4M0Q0GX2F0gNjV3eGlZ0uRgNqcE1T4zM$",
+              "variable_value_new": "$activity.definition_activity_03CW4M13F34J64vFwH3iKbB8jEtAdqR4G7mZ.output.script_queries.final_summary$"
+            }
+          ]
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_03CW4M15H56L86xHyJ5kMdD0lGvCfrT6I9oB",
+        "name": "Completed",
+        "title": "VLAN Migration Complete",
+        "type": "logic.completed",
+        "base_type": "activity",
+        "properties": {
+          "completion_type": "succeeded",
+          "continue_on_failure": false,
+          "display_name": "VLAN Migration Complete",
+          "result_message": "VLAN migration complete. $activity.definition_activity_03CW4M13F34J64vFwH3iKbB8jEtAdqR4G7mZ.output.script_queries.final_summary$",
+          "skip_execution": false
+        },
+        "object_type": "definition_activity"
+      }
+    ],
+    "categories": ["category_03CW4M0FMZQ7K4pLnY3wMeR6jHzFgTsC1rN"]
+  },
+  "categories": {
+    "category_03CW4M0FMZQ7K4pLnY3wMeR6jHzFgTsC1rN": {
+      "unique_name": "category_03CW4M0FMZQ7K4pLnY3wMeR6jHzFgTsC1rN",
+      "name": "University Network Operations",
+      "title": "University Network Operations",
+      "type": "basic.category",
+      "base_type": "category",
+      "category_type": "custom",
+      "object_type": "category"
+    }
+  },
+  "targets": {
+    "definition_target_03CW4M0MERAKI_API_TARGET001": {
+      "unique_name": "definition_target_03CW4M0MERAKI_API_TARGET001",
+      "name": "Meraki Dashboard API",
+      "title": "Meraki Dashboard API v1",
+      "type": "web-service.endpoint",
+      "base_type": "target",
+      "object_type": "definition_target",
+      "properties": {
+        "display_name": "Meraki Dashboard API v1",
+        "host": "api.meraki.com",
+        "ignore_proxy": false,
+        "no_runtime_user": true,
+        "path": "/api/v1",
+        "protocol": "https"
+      }
+    }
+  }
+}

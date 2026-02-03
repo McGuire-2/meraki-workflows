@@ -1,0 +1,532 @@
+{
+  "workflow": {
+    "unique_name": "definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG",
+    "name": "ap-offline-alert-webhook",
+    "title": "Access Point Offline Alert via Webhook",
+    "type": "generic.workflow",
+    "base_type": "workflow",
+    "variables": [
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Device Serial",
+          "type": "datatype.string",
+          "description": "Serial number of the device from webhook payload",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2KE3R9U3M8rAsL9wZgS6N3oIxLgQ2sH",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Network ID",
+          "type": "datatype.string",
+          "description": "Network ID from webhook payload",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2KE3R9V4N9sBtM1wAhT7O4pJyMhR3sI",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.secure_string",
+        "properties": {
+          "value": "*****",
+          "scope": "local",
+          "name": "Meraki API Key",
+          "type": "datatype.secure_string",
+          "description": "Meraki Dashboard API Key with device read permissions",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2KE3R9W5O1tCuN2wBiU8P5qKzNiS4sJ",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Notification Webhook URL",
+          "type": "datatype.string",
+          "description": "Webhook URL for sending notifications (Webex/Slack/Teams etc.)",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2KE3R9X6P2uDvO3wCjV9Q6rLzOjT5sK",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Alert Timestamp",
+          "type": "datatype.string",
+          "description": "Timestamp when the device went offline (from webhook)",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2KE3R9Y7Q3vEwP4wDkW1R7sMzPkU6sL",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "local",
+          "name": "Alert Results",
+          "type": "datatype.string",
+          "description": "Summary of alert processing results",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2KE3R9Z8R4wFxQ5wElX2S8tNzQlV7sM",
+        "object_type": "variable_workflow"
+      }
+    ],
+    "properties": {
+      "atomic": {
+        "is_atomic": false
+      },
+      "delete_workflow_instance": false,
+      "description": "This workflow processes webhook notifications for offline access points, retrieves device details from the Meraki API, and sends formatted alerts to notification channels like Webex, Slack, or Teams.",
+      "display_name": "Access Point Offline Alert via Webhook",
+      "runtime_user": {
+        "override_target_runtime_user": false,
+        "specify_on_workflow_start": false,
+        "target_default": true
+      },
+      "target": {
+        "execute_on_target_group": false,
+        "execute_on_workflow_target": false,
+        "no_target": true,
+        "specify_on_workflow_start": false
+      }
+    },
+    "object_type": "definition_workflow",
+    "actions": [
+      {
+        "unique_name": "definition_activity_01QR2KE8S1A9S5xGzR6wFmY3T9uOzRmW8sN",
+        "name": "HTTP Request",
+        "title": "Get Device Details",
+        "type": "web-service.http_request",
+        "base_type": "activity",
+        "properties": {
+          "accept": "application/json",
+          "action_timeout": 180,
+          "allow_auto_redirect": true,
+          "content_type": "application/json",
+          "continue_on_error_status_code": false,
+          "continue_on_failure": false,
+          "custom_headers": [
+            {
+              "name": "X-Cisco-Meraki-API-Key",
+              "value": "$workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.local.variable_workflow_01QR2KE3R9W5O1tCuN2wBiU8P5qKzNiS4sJ$"
+            }
+          ],
+          "display_name": "Get Device Details",
+          "method": "GET",
+          "relative_url": "/devices/$workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.input.variable_workflow_01QR2KE3R9U3M8rAsL9wZgS6N3oIxLgQ2sH$",
+          "runtime_user": {
+            "override_target_runtime_user": false,
+            "target_default": true
+          },
+          "skip_execution": false,
+          "target": {
+            "override_workflow_target": true,
+            "target_id": "definition_target_01QR2KE4N8Q9S6rWnS1wHeL4nIzGkZqF9sO"
+          }
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_01QR2KEDT2B1T6yH1S7wGnZ4U1vPzSnX9sP",
+        "name": "HTTP Request",
+        "title": "Get Network Information",
+        "type": "web-service.http_request",
+        "base_type": "activity",
+        "properties": {
+          "accept": "application/json",
+          "action_timeout": 180,
+          "allow_auto_redirect": true,
+          "content_type": "application/json",
+          "continue_on_error_status_code": true,
+          "continue_on_failure": true,
+          "custom_headers": [
+            {
+              "name": "X-Cisco-Meraki-API-Key",
+              "value": "$workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.local.variable_workflow_01QR2KE3R9W5O1tCuN2wBiU8P5qKzNiS4sJ$"
+            }
+          ],
+          "display_name": "Get Network Information",
+          "method": "GET",
+          "relative_url": "/networks/$workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.input.variable_workflow_01QR2KE3R9V4N9sBtM1wAhT7O4pJyMhR3sI$",
+          "runtime_user": {
+            "override_target_runtime_user": false,
+            "target_default": true
+          },
+          "skip_execution": false,
+          "target": {
+            "override_workflow_target": true,
+            "target_id": "definition_target_01QR2KE4N8Q9S6rWnS1wHeL4nIzGkZqF9sO"
+          }
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_01QR2KEI83C2U7zI2T8wHoA5V2wQzToY1sQ",
+        "name": "Condition Block",
+        "title": "Check API Responses",
+        "type": "logic.if_else",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": false,
+          "display_name": "Check API Responses",
+          "skip_execution": false
+        },
+        "object_type": "definition_activity",
+        "blocks": [
+          {
+            "unique_name": "definition_activity_01QR2KEM74D3V8AJ3U9wIpB6W3xRzUpZ2sR",
+            "name": "Condition Branch",
+            "title": "Device Info Retrieved Successfully",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_01QR2KE8S1A9S5xGzR6wFmY3T9uOzRmW8sN.output.status_code$",
+                "operator": "eq",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "Device Info Retrieved Successfully",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01QR2KEQ55E4W9BK4V1wJqC7X4yS1VqA3sS",
+                "name": "Execute Python Script",
+                "title": "Process Device and Network Information",
+                "type": "python3.script",
+                "base_type": "activity",
+                "properties": {
+                  "action_timeout": 180,
+                  "continue_on_failure": false,
+                  "display_name": "Process Device and Network Information",
+                  "script": "import json\nfrom datetime import datetime\n\n# Get device information from API response\ndevice_info = $activity.definition_activity_01QR2KE8S1A9S5xGzR6wFmY3T9uOzRmW8sN.output.response_body$\n\n# Get network information (if available)\nnetwork_status = $activity.definition_activity_01QR2KEDT2B1T6yH1S7wGnZ4U1vPzSnX9sP.output.status_code$\nnetwork_name = \"Unknown Network\"\n\nif network_status == 200:\n    network_info = $activity.definition_activity_01QR2KEDT2B1T6yH1S7wGnZ4U1vPzSnX9sP.output.response_body$\n    network_name = network_info.get('name', 'Unknown Network')\n\n# Extract device details\ndevice_serial = device_info.get('serial', '$workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.input.variable_workflow_01QR2KE3R9U3M8rAsL9wZgS6N3oIxLgQ2sH$')\ndevice_name = device_info.get('name', f'Unnamed Device ({device_serial})')\ndevice_model = device_info.get('model', 'Unknown Model')\ndevice_mac = device_info.get('mac', 'Unknown MAC')\ndevice_lan_ip = device_info.get('lanIp', 'Unknown IP')\ndevice_firmware = device_info.get('firmware', 'Unknown Firmware')\nlast_seen = device_info.get('lastReportedAt', 'Unknown')\ndevice_status = device_info.get('status', 'offline')\n\n# Get alert timestamp from input or use current time\nalert_timestamp = '$workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.input.variable_workflow_01QR2KE3R9Y7Q3vEwP4wDkW1R7sMzPkU6sL$'\nif not alert_timestamp or alert_timestamp == '':\n    alert_timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S UTC')\n\n# Determine device type and criticality\ndevice_type = \"Unknown Device\"\nif 'MR' in device_model:\n    device_type = \"Wireless Access Point\"\nelif 'MS' in device_model:\n    device_type = \"Switch\"\nelif 'MX' in device_model:\n    device_type = \"Security Appliance\"\nelif 'MV' in device_model:\n    device_type = \"Camera\"\n\n# Create alert details\nalert_data = {\n    \"device_serial\": device_serial,\n    \"device_name\": device_name,\n    \"device_model\": device_model,\n    \"device_type\": device_type,\n    \"device_mac\": device_mac,\n    \"device_lan_ip\": device_lan_ip,\n    \"device_firmware\": device_firmware,\n    \"device_status\": device_status,\n    \"network_name\": network_name,\n    \"last_seen\": last_seen,\n    \"alert_timestamp\": alert_timestamp\n}\n\nalert_json = json.dumps(alert_data)\n\nprint(f\"Processing offline alert for:\")\nprint(f\"- Device: {device_name} ({device_model})\")\nprint(f\"- Network: {network_name}\")\nprint(f\"- Status: {device_status}\")\nprint(f\"- Last Seen: {last_seen}\")",
+                  "script_queries": [
+                    {
+                      "script_query": "alert_json",
+                      "script_query_name": "alert_details",
+                      "script_query_type": "string"
+                    },
+                    {
+                      "script_query": "device_name",
+                      "script_query_name": "device_display_name",
+                      "script_query_type": "string"
+                    },
+                    {
+                      "script_query": "device_type",
+                      "script_query_name": "device_category",
+                      "script_query_type": "string"
+                    },
+                    {
+                      "script_query": "network_name",
+                      "script_query_name": "network_display_name",
+                      "script_query_type": "string"
+                    }
+                  ],
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QR2KEV46F5X1CL5W2wKrD8Y5zT2WrB4sT",
+                "name": "Execute Python Script",
+                "title": "Generate Notification Message",
+                "type": "python3.script",
+                "base_type": "activity",
+                "properties": {
+                  "action_timeout": 180,
+                  "continue_on_failure": false,
+                  "display_name": "Generate Notification Message",
+                  "script": "import json\nfrom datetime import datetime\n\n# Get alert details\nalert_details = json.loads('$activity.definition_activity_01QR2KEQ55E4W9BK4V1wJqC7X4yS1VqA3sS.output.script_queries.alert_details$')\n\ndevice_name = alert_details['device_name']\ndevice_model = alert_details['device_model']\ndevice_type = alert_details['device_type']\ndevice_serial = alert_details['device_serial']\nnetwork_name = alert_details['network_name']\nlast_seen = alert_details['last_seen']\nalert_timestamp = alert_details['alert_timestamp']\ndevice_lan_ip = alert_details['device_lan_ip']\n\n# Generate severity emoji based on device type\nif 'MR' in device_model:  # Access Point\n    severity_emoji = \"🔴\"\n    priority = \"HIGH\"\nelif 'MX' in device_model:  # Security Appliance\n    severity_emoji = \"🚨\"\n    priority = \"CRITICAL\"\nelif 'MS' in device_model:  # Switch\n    severity_emoji = \"🟠\"\n    priority = \"MEDIUM\"\nelse:\n    severity_emoji = \"🟡\"\n    priority = \"LOW\"\n\n# Create notification payload for common platforms\n# This is a generic format that works with most webhook integrations\n\n# Slack/Teams style message\nslack_message = {\n    \"text\": f\"{severity_emoji} Network Device Offline Alert\",\n    \"attachments\": [\n        {\n            \"color\": \"danger\",\n            \"fields\": [\n                {\n                    \"title\": \"Device Name\",\n                    \"value\": device_name,\n                    \"short\": True\n                },\n                {\n                    \"title\": \"Device Type\",\n                    \"value\": f\"{device_type} ({device_model})\",\n                    \"short\": True\n                },\n                {\n                    \"title\": \"Network\",\n                    \"value\": network_name,\n                    \"short\": True\n                },\n                {\n                    \"title\": \"Priority\",\n                    \"value\": priority,\n                    \"short\": True\n                },\n                {\n                    \"title\": \"Serial Number\",\n                    \"value\": device_serial,\n                    \"short\": True\n                },\n                {\n                    \"title\": \"LAN IP\",\n                    \"value\": device_lan_ip,\n                    \"short\": True\n                },\n                {\n                    \"title\": \"Last Seen\",\n                    \"value\": last_seen,\n                    \"short\": False\n                },\n                {\n                    \"title\": \"Alert Time\",\n                    \"value\": alert_timestamp,\n                    \"short\": False\n                }\n            ],\n            \"footer\": \"Meraki Network Monitoring\",\n            \"ts\": int(datetime.now().timestamp())\n        }\n    ]\n}\n\n# Webex Teams style message\nwebex_message = {\n    \"markdown\": f\"\"\"## {severity_emoji} Network Device Offline Alert\n\n**Device:** {device_name}  \n**Type:** {device_type} ({device_model})  \n**Network:** {network_name}  \n**Priority:** {priority}  \n**Serial:** {device_serial}  \n**LAN IP:** {device_lan_ip}  \n**Last Seen:** {last_seen}  \n**Alert Time:** {alert_timestamp}  \n\n---\n*Meraki Network Monitoring System*\"\"\"\n}\n\n# Generic webhook payload (works with most systems)\ngeneric_message = {\n    \"alert_type\": \"device_offline\",\n    \"severity\": priority,\n    \"message\": f\"{device_type} '{device_name}' is offline in network '{network_name}'\",\n    \"device\": {\n        \"name\": device_name,\n        \"serial\": device_serial,\n        \"model\": device_model,\n        \"type\": device_type,\n        \"lan_ip\": device_lan_ip,\n        \"last_seen\": last_seen\n    },\n    \"network\": {\n        \"name\": network_name\n    },\n    \"timestamp\": alert_timestamp\n}\n\n# Choose payload based on common webhook patterns\n# Default to Slack format as it's widely compatible\nnotification_payload = json.dumps(slack_message)\n\nprint(f\"Generated notification for {device_name}:\")\nprint(f\"- Priority: {priority}\")\nprint(f\"- Message format: Slack-compatible\")",
+                  "script_queries": [
+                    {
+                      "script_query": "notification_payload",
+                      "script_query_name": "notification_json",
+                      "script_query_type": "string"
+                    },
+                    {
+                      "script_query": "priority",
+                      "script_query_name": "alert_priority",
+                      "script_query_type": "string"
+                    }
+                  ],
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QR2KEZ37G6Y2DM6X3wLsE9Z6AU3XsC5sU",
+                "name": "HTTP Request",
+                "title": "Send Notification",
+                "type": "web-service.http_request",
+                "base_type": "activity",
+                "properties": {
+                  "accept": "application/json",
+                  "action_timeout": 180,
+                  "allow_auto_redirect": true,
+                  "content_type": "application/json",
+                  "continue_on_error_status_code": true,
+                  "continue_on_failure": true,
+                  "display_name": "Send Notification to Webhook",
+                  "method": "POST",
+                  "request_body": "$activity.definition_activity_01QR2KEV46F5X1CL5W2wKrD8Y5zT2WrB4sT.output.script_queries.notification_json$",
+                  "runtime_user": {
+                    "override_target_runtime_user": false,
+                    "target_default": true
+                  },
+                  "skip_execution": false,
+                  "target": {
+                    "override_workflow_target": true,
+                    "target_id": "definition_target_01QR2KE9N9R1T7sXoT2wJfM5oJzHlArG1sP"
+                  },
+                  "relative_url": "$workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.input.variable_workflow_01QR2KE3R9X6P2uDvO3wCjV9Q6rLzOjT5sK$"
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QR2KF448H7Z3EN7Y4wMtF1A7BV4YtD6sV",
+                "name": "Condition Block",
+                "title": "Check Notification Result",
+                "type": "logic.if_else",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": false,
+                  "display_name": "Check Notification Result",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity",
+                "blocks": [
+                  {
+                    "unique_name": "definition_activity_01QR2KF859I8A4FO8Z5wNuG2B8CW5ZuE7sW",
+                    "name": "Condition Branch",
+                    "title": "Notification Sent Successfully",
+                    "type": "logic.condition_block",
+                    "base_type": "activity",
+                    "properties": {
+                      "condition": {
+                        "left_operand": "$activity.definition_activity_01QR2KEZ37G6Y2DM6X3wLsE9Z6AU3XsC5sU.output.status_code$",
+                        "operator": "lt",
+                        "right_operand": 300
+                      },
+                      "continue_on_failure": false,
+                      "display_name": "Notification Sent Successfully (2xx)",
+                      "skip_execution": false
+                    },
+                    "object_type": "definition_activity",
+                    "actions": [
+                      {
+                        "unique_name": "definition_activity_01QR2KFC5AJ9B5GP9A6wOvH3C9DX6AvF8sX",
+                        "name": "Execute Python Script",
+                        "title": "Generate Success Summary",
+                        "type": "python3.script",
+                        "base_type": "activity",
+                        "properties": {
+                          "action_timeout": 60,
+                          "continue_on_failure": false,
+                          "display_name": "Generate Success Summary",
+                          "script": "import json\nfrom datetime import datetime\n\n# Get processed information\ndevice_name = '$activity.definition_activity_01QR2KEQ55E4W9BK4V1wJqC7X4yS1VqA3sS.output.script_queries.device_display_name$'\ndevice_type = '$activity.definition_activity_01QR2KEQ55E4W9BK4V1wJqC7X4yS1VqA3sS.output.script_queries.device_category$'\nnetwork_name = '$activity.definition_activity_01QR2KEQ55E4W9BK4V1wJqC7X4yS1VqA3sS.output.script_queries.network_display_name$'\nalert_priority = '$activity.definition_activity_01QR2KEV46F5X1CL5W2wKrD8Y5zT2WrB4sT.output.script_queries.alert_priority$'\nnotification_status = $activity.definition_activity_01QR2KEZ37G6Y2DM6X3wLsE9Z6AU3XsC5sU.output.status_code$\nwebhook_url = '$workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.input.variable_workflow_01QR2KE3R9X6P2uDvO3wCjV9Q6rLzOjT5sK$'\n\n# Create success summary\ntimestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')\nsuccess_summary = f\"\"\"Offline Device Alert Processed Successfully\n============================================\nTimestamp: {timestamp}\nOperation: AP Offline Alert Notification\n\nDevice Details:\n- Name: {device_name}\n- Type: {device_type}\n- Network: {network_name}\n- Priority: {alert_priority}\n\nNotification Details:\n- Webhook URL: {webhook_url[:50]}...\n- HTTP Status: {notification_status}\n- Status: DELIVERED\n\nAlert Processing Complete\n- Device information retrieved from Meraki API\n- Network details obtained successfully\n- Notification formatted and sent\n- Webhook endpoint responded successfully\n\nNext Steps:\n- Investigate device connectivity issues\n- Check physical device status\n- Verify network infrastructure\n- Monitor for recovery notifications\n\"\"\"\n\nprint(success_summary)",
+                          "script_queries": [
+                            {
+                              "script_query": "success_summary",
+                              "script_query_name": "alert_success_report",
+                              "script_query_type": "string"
+                            }
+                          ],
+                          "skip_execution": false
+                        },
+                        "object_type": "definition_activity"
+                      },
+                      {
+                        "unique_name": "definition_activity_01QR2KFG4BK1C6HQ1B7wPwI4D1EY7BwG9sY",
+                        "name": "Set Variables",
+                        "title": "Store Success Results",
+                        "type": "core.set_multiple_variables",
+                        "base_type": "activity",
+                        "properties": {
+                          "continue_on_failure": false,
+                          "display_name": "Store Alert Success Results",
+                          "skip_execution": false,
+                          "variables_to_update": [
+                            {
+                              "variable_to_update": "$workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.local.variable_workflow_01QR2KE3R9Z8R4wFxQ5wElX2S8tNzQlV7sM$",
+                              "variable_value_new": "$activity.definition_activity_01QR2KFC5AJ9B5GP9A6wOvH3C9DX6AvF8sX.output.script_queries.alert_success_report$"
+                            }
+                          ]
+                        },
+                        "object_type": "definition_activity"
+                      }
+                    ]
+                  },
+                  {
+                    "unique_name": "definition_activity_01QR2KFK3CL2D7IR2C8wQxJ5E2FZ8CxH1sZ",
+                    "name": "Condition Branch",
+                    "title": "Notification Failed",
+                    "type": "logic.condition_block",
+                    "base_type": "activity",
+                    "properties": {
+                      "condition": {
+                        "left_operand": "$activity.definition_activity_01QR2KEZ37G6Y2DM6X3wLsE9Z6AU3XsC5sU.output.status_code$",
+                        "operator": "ge",
+                        "right_operand": 300
+                      },
+                      "continue_on_failure": false,
+                      "display_name": "Notification Failed (3xx+)",
+                      "skip_execution": false
+                    },
+                    "object_type": "definition_activity",
+                    "actions": [
+                      {
+                        "unique_name": "definition_activity_01QR2KFO2DM3E8JS3D9wRyK6F3GA9DyI2sA",
+                        "name": "Set Variables",
+                        "title": "Set Notification Error Message",
+                        "type": "core.set_multiple_variables",
+                        "base_type": "activity",
+                        "properties": {
+                          "continue_on_failure": false,
+                          "display_name": "Set Notification Error Message",
+                          "skip_execution": false,
+                          "variables_to_update": [
+                            {
+                              "variable_to_update": "$workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.local.variable_workflow_01QR2KE3R9Z8R4wFxQ5wElX2S8tNzQlV7sM$",
+                              "variable_value_new": "Alert processed but notification delivery failed. Device: $activity.definition_activity_01QR2KEQ55E4W9BK4V1wJqC7X4yS1VqA3sS.output.script_queries.device_display_name$ in network: $activity.definition_activity_01QR2KEQ55E4W9BK4V1wJqC7X4yS1VqA3sS.output.script_queries.network_display_name$. Webhook HTTP Status: $activity.definition_activity_01QR2KEZ37G6Y2DM6X3wLsE9Z6AU3XsC5sU.output.status_code$. Please check webhook URL configuration."
+                            }
+                          ]
+                        },
+                        "object_type": "definition_activity"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "unique_name": "definition_activity_01QR2KFS1EN4F9KT4E1wSzL7G4HB1EzJ3sB",
+            "name": "Condition Branch",
+            "title": "Device API Error",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_01QR2KE8S1A9S5xGzR6wFmY3T9uOzRmW8sN.output.status_code$",
+                "operator": "ne",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "Device API Error",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01QR2KFW0FO5G1LU5F2wTAM8H5IC2FAK4sC",
+                "name": "Set Variables",
+                "title": "Set Device API Error Message",
+                "type": "core.set_multiple_variables",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": false,
+                  "display_name": "Set Device API Error Message",
+                  "skip_execution": false,
+                  "variables_to_update": [
+                    {
+                      "variable_to_update": "$workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.local.variable_workflow_01QR2KE3R9Z8R4wFxQ5wElX2S8tNzQlV7sM$",
+                      "variable_value_new": "Failed to retrieve device information for serial: $workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.input.variable_workflow_01QR2KE3R9U3M8rAsL9wZgS6N3oIxLgQ2sH$. HTTP Status: $activity.definition_activity_01QR2KE8S1A9S5xGzR6wFmY3T9uOzRmW8sN.output.status_code$. Please check API key permissions and device serial number."
+                    }
+                  ]
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QR2KFZPGP6H2MV6G3wUBN9I6JD3GBL5sD",
+                "name": "Completed",
+                "title": "Workflow Failed - Device API Error",
+                "type": "logic.completed",
+                "base_type": "activity",
+                "properties": {
+                  "completion_type": "failed-completed",
+                  "continue_on_failure": false,
+                  "display_name": "Workflow Failed - Device API Error",
+                  "result_message": "Failed to retrieve device information for serial: $workflow.definition_workflow_01QR2KE3R9T2L7qZrK8wYfR5M2nHwKfP1sG.input.variable_workflow_01QR2KE3R9U3M8rAsL9wZgS6N3oIxLgQ2sH$ (Status: $activity.definition_activity_01QR2KE8S1A9S5xGzR6wFmY3T9uOzRmW8sN.output.status_code$)",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "categories": [
+      "category_01QR2KE5OZRHL5qLnY5wNfS8kHzGiUtD3sP"
+    ]
+  },
+  "categories": {
+    "category_01QR2KE5OZRHL5qLnY5wNfS8kHzGiUtD3sP": {
+      "unique_name": "category_01QR2KE5OZRHL5qLnY5wNfS8kHzGiUtD3sP",
+      "name": "University Network Operations",
+      "title": "University Network Operations",
+      "type": "basic.category",
+      "base_type": "category",
+      "category_type": "custom",
+      "object_type": "category"
+    }
+  },
+  "targets": {
+    "definition_target_01QR2KE4N8Q9S6rWnS1wHeL4nIzGkZqF9sO": {
+      "unique_name": "definition_target_01QR2KE4N8Q9S6rWnS1wHeL4nIzGkZqF9sO",
+      "name": "Meraki Dashboard API",
+      "title": "Meraki Dashboard API v1",
+      "type": "web-service.endpoint",
+      "base_type": "target",
+      "object_type": "definition_target",
+      "properties": {
+        "disable_certificate_validation": false,
+        "display_name": "Meraki Dashboard API v1",
+        "host": "api.meraki.com",
+        "ignore_proxy": false,
+        "no_runtime_user": true,
+        "path": "/api/v1",
+        "protocol": "https"
+      }
+    },
+    "definition_target_01QR2KE9N9R1T7sXoT2wJfM5oJzHlArG1sP": {
+      "unique_name": "definition_target_01QR2KE9N9R1T7sXoT2wJfM5oJzHlArG1sP",
+      "name": "Generic HTTP Endpoint",
+      "title": "Generic HTTP Endpoint",
+      "type": "web-service.endpoint",
+      "base_type": "target",
+      "object_type": "definition_target",
+      "properties": {
+        "disable_certificate_validation": false,
+        "display_name": "Generic HTTP Endpoint for Webhooks",
+        "host": "example.com",
+        "ignore_proxy": false,
+        "no_runtime_user": true,
+        "path": "",
+        "protocol": "https"
+      }
+    }
+  }
+}

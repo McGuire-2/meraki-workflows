@@ -1,0 +1,481 @@
+{
+  "workflow": {
+    "unique_name": "definition_workflow_02BV3L9PN4G8M3lAqI0xYdr2M8nHwKfO9tQ",
+    "name": "change-access-vlans-building",
+    "title": "Change Access VLANs on All Ports in a Building",
+    "type": "generic.workflow",
+    "base_type": "workflow",
+    "variables": [
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Network ID",
+          "type": "datatype.string",
+          "description": "The Meraki network ID for the building/site containing the switches",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_02BV3L9P9WR583yGcO6xZeS3nLzHjXqE4tF",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.integer",
+        "properties": {
+          "value": 57,
+          "scope": "input",
+          "name": "Target VLAN",
+          "type": "datatype.integer",
+          "description": "The VLAN ID to set on all access ports (e.g., 57)",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_02BV3L9P9XS694zHdP7yAfT4oMaIkYrF5uG",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.secure_string",
+        "properties": {
+          "value": "*****",
+          "scope": "local",
+          "name": "Meraki API Key",
+          "type": "datatype.secure_string",
+          "description": "Meraki Dashboard API Key with switch management permissions",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_02BV3L9P9YT7A5aIeQ8zBgU5pNbJlZsG6vH",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "output",
+          "name": "Results Summary",
+          "type": "datatype.string",
+          "description": "Summary of all VLAN changes made across switches and ports",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_02BV3L9P9ZU8B6bJfR9aChV6qOcKmAtH7wI",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.integer",
+        "properties": {
+          "value": 0,
+          "scope": "local",
+          "name": "Ports Updated Count",
+          "type": "datatype.integer",
+          "description": "Running count of ports successfully updated",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_02BV3L9PA0V9C7cKgS0bDiW7rPdLnBuI8xJ",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.integer",
+        "properties": {
+          "value": 0,
+          "scope": "local",
+          "name": "Ports Skipped Count",
+          "type": "datatype.integer",
+          "description": "Count of ports skipped (trunk ports, uplinks, etc.)",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_02BV3L9PA1W0D8dLhT1cEjX8sPeLoCvJ9yK",
+        "object_type": "variable_workflow"
+      }
+    ],
+    "properties": {
+      "atomic": {
+        "is_atomic": false
+      },
+      "delete_workflow_instance": false,
+      "description": "This workflow retrieves all switches (MS devices) in a specified Meraki network, then iterates through each switch's ports and changes all access ports to the specified VLAN. Trunk ports and uplinks are skipped. Useful for building-wide VLAN migrations or segmentation changes at a university campus.",
+      "display_name": "Change Access VLANs on All Ports in a Building",
+      "runtime_user": {
+        "override_target_runtime_user": false,
+        "specify_on_workflow_start": false,
+        "target_default": true
+      },
+      "target": {
+        "execute_on_target_group": false,
+        "execute_on_workflow_target": false,
+        "no_target": true,
+        "specify_on_workflow_start": false
+      }
+    },
+    "object_type": "definition_workflow",
+    "actions": [
+      {
+        "unique_name": "definition_activity_02BV3L9R8S9O53aKbM2nPhG7oJyFqWtL6rE",
+        "name": "HTTP Request",
+        "title": "Get All Devices in Network",
+        "type": "web-service.http_request",
+        "base_type": "activity",
+        "properties": {
+          "accept": "application/json",
+          "action_timeout": 180,
+          "content_type": "application/json",
+          "continue_on_error_status_code": true,
+          "continue_on_failure": false,
+          "custom_headers": [
+            {
+              "name": "X-Cisco-Meraki-API-Key",
+              "value": "$workflow.definition_workflow_02BV3L9PN4G8M3lAqI0xYdr2M8nHwKfO9tQ.local.variable_workflow_02BV3L9P9YT7A5aIeQ8zBgU5pNbJlZsG6vH$"
+            }
+          ],
+          "description": "Retrieve all devices in the specified network to identify switches",
+          "display_name": "Get All Devices in Network",
+          "method": "GET",
+          "relative_url": "/networks/$workflow.definition_workflow_02BV3L9PN4G8M3lAqI0xYdr2M8nHwKfO9tQ.input.variable_workflow_02BV3L9P9WR583yGcO6xZeS3nLzHjXqE4tF$/devices",
+          "runtime_user": {
+            "override_target_runtime_user": false,
+            "target_default": true
+          },
+          "skip_execution": false,
+          "target": {
+            "override_workflow_target": true,
+            "target_id": "definition_target_02BV3L9MERAKI_API_TARGET001"
+          }
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_02BV3L9S9T0P64bLcN3oQiH8pKzGrXuM7sF",
+        "name": "Condition Block",
+        "title": "Check Device List Response",
+        "type": "logic.if_else",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": false,
+          "display_name": "Check Device List Response",
+          "skip_execution": false
+        },
+        "object_type": "definition_activity",
+        "blocks": [
+          {
+            "unique_name": "definition_activity_02BV3L9S9U1Q75cMdO4pRjI9qLaHsYvN8tG",
+            "name": "Condition Branch",
+            "title": "API Error",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_02BV3L9R8S9O53aKbM2nPhG7oJyFqWtL6rE.output.status_code$",
+                "operator": "ne",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "API Error",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_02BV3L9S9V2R86dNeP5qSkJ0rMbItZwO9uH",
+                "name": "Completed",
+                "title": "Failed - Could Not Get Devices",
+                "type": "logic.completed",
+                "base_type": "activity",
+                "properties": {
+                  "completion_type": "failed-completed",
+                  "continue_on_failure": false,
+                  "display_name": "Failed - Could Not Get Devices",
+                  "result_message": "Failed to retrieve devices from network. HTTP Status: $activity.definition_activity_02BV3L9R8S9O53aKbM2nPhG7oJyFqWtL6rE.output.status_code$",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "unique_name": "definition_activity_02BV3L9T0U3S97eOfQ6rTlK1sNcJuAxP0vI",
+        "name": "Execute Python Script",
+        "title": "Filter Switches and Extract Serials",
+        "type": "python3.script",
+        "base_type": "activity",
+        "properties": {
+          "action_timeout": 180,
+          "continue_on_failure": false,
+          "description": "Parse device list and filter for Meraki switches (MS models). Extract serial numbers for port enumeration.",
+          "display_name": "Filter Switches and Extract Serials",
+          "script": "import json\n\ndevices = json.loads('''$activity.definition_activity_02BV3L9R8S9O53aKbM2nPhG7oJyFqWtL6rE.output.response_body$''')\n\nswitches = []\nfor device in devices:\n    model = device.get('model', '')\n    if model.startswith('MS'):\n        switches.append({\n            'serial': device['serial'],\n            'name': device.get('name', 'Unnamed Switch'),\n            'model': model\n        })\n\nswitch_serials = json.dumps(switches)\nswitch_count = len(switches)\nprint(f'Found {switch_count} switches in network')",
+          "script_queries": [
+            {
+              "script_query": "switch_serials",
+              "script_query_name": "switch_list_json",
+              "script_query_type": "string"
+            },
+            {
+              "script_query": "switch_count",
+              "script_query_name": "switch_count",
+              "script_query_type": "integer"
+            }
+          ],
+          "skip_execution": false
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_02BV3L9T1V4T08fPgR7sUmL2tOdKvByQ1wJ",
+        "name": "Condition Block",
+        "title": "Check if Switches Found",
+        "type": "logic.if_else",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": false,
+          "display_name": "Check if Switches Found",
+          "skip_execution": false
+        },
+        "object_type": "definition_activity",
+        "blocks": [
+          {
+            "unique_name": "definition_activity_02BV3L9T1W5U19gQhS8tVnM3uPeLoaCzR2xK",
+            "name": "Condition Branch",
+            "title": "No Switches Found",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_02BV3L9T0U3S97eOfQ6rTlK1sNcJuAxP0vI.output.script_queries.switch_count$",
+                "operator": "eq",
+                "right_operand": 0
+              },
+              "continue_on_failure": false,
+              "display_name": "No Switches Found",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_02BV3L9T1X6V20hRiT9uWoN4vQfMpbD0S3yL",
+                "name": "Completed",
+                "title": "No Switches in Network",
+                "type": "logic.completed",
+                "base_type": "activity",
+                "properties": {
+                  "completion_type": "failed-completed",
+                  "continue_on_failure": false,
+                  "display_name": "No Switches in Network",
+                  "result_message": "No Meraki switches (MS models) found in the specified network.",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "unique_name": "definition_activity_02BV3L9U2W7W31iSjU0vXpO5wRgNqcE1T4zM",
+        "name": "Read Table from JSON",
+        "title": "Parse Switch List for Iteration",
+        "type": "corejava.read_table_from_json",
+        "base_type": "activity",
+        "properties": {
+          "action_timeout": 180,
+          "continue_on_failure": false,
+          "description": "Convert switch list JSON into iterable table",
+          "display_name": "Parse Switch List for Iteration",
+          "input_json": "$activity.definition_activity_02BV3L9T0U3S97eOfQ6rTlK1sNcJuAxP0vI.output.script_queries.switch_list_json$",
+          "jsonpath_query": "$",
+          "skip_execution": false,
+          "table_columns": [
+            {
+              "column_name": "serial",
+              "column_type": "string"
+            },
+            {
+              "column_name": "name",
+              "column_type": "string"
+            },
+            {
+              "column_name": "model",
+              "column_type": "string"
+            }
+          ]
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_02BV3L9V3X8X42jTkV1wYqP6xShOrfF2U5aN",
+        "name": "For Each",
+        "title": "Process Each Switch",
+        "type": "logic.for_each",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": true,
+          "description": "Iterate through each switch to update port VLANs",
+          "display_name": "Process Each Switch",
+          "skip_execution": false,
+          "source_array": "$activity.definition_activity_02BV3L9U2W7W31iSjU0vXpO5wRgNqcE1T4zM.output.read_table_from_json$"
+        },
+        "object_type": "definition_activity",
+        "actions": [
+          {
+            "unique_name": "definition_activity_02BV3L9W4Y9Y53kUlW2xZrQ7yTiPsgG3V6bO",
+            "name": "HTTP Request",
+            "title": "Get Switch Ports",
+            "type": "web-service.http_request",
+            "base_type": "activity",
+            "properties": {
+              "accept": "application/json",
+              "action_timeout": 180,
+              "content_type": "application/json",
+              "continue_on_error_status_code": true,
+              "continue_on_failure": true,
+              "custom_headers": [
+                {
+                  "name": "X-Cisco-Meraki-API-Key",
+                  "value": "$workflow.definition_workflow_02BV3L9PN4G8M3lAqI0xYdr2M8nHwKfO9tQ.local.variable_workflow_02BV3L9P9YT7A5aIeQ8zBgU5pNbJlZsG6vH$"
+                }
+              ],
+              "description": "Get all ports on this switch to identify access ports",
+              "display_name": "Get Switch Ports",
+              "method": "GET",
+              "relative_url": "/devices/$activity.definition_activity_02BV3L9V3X8X42jTkV1wYqP6xShOrfF2U5aN.input.source_array[@].serial$/switch/ports",
+              "runtime_user": {
+                "override_target_runtime_user": false,
+                "target_default": true
+              },
+              "skip_execution": false,
+              "target": {
+                "override_workflow_target": true,
+                "target_id": "definition_target_02BV3L9MERAKI_API_TARGET001"
+              }
+            },
+            "object_type": "definition_activity"
+          },
+          {
+            "unique_name": "definition_activity_02BV3L9X5Z0Z64lVmX3yAsR8zUjQthH4W7cP",
+            "name": "Execute Python Script",
+            "title": "Filter Access Ports and Update VLANs",
+            "type": "python3.script",
+            "base_type": "activity",
+            "properties": {
+              "action_timeout": 180,
+              "continue_on_failure": false,
+              "description": "Identify access ports (not trunk, not uplink) and build the list of ports that need VLAN updates. Then make individual API calls to update each access port's VLAN.",
+              "display_name": "Filter Access Ports and Update VLANs",
+              "script": "import json\nimport http.client\nimport ssl\n\n# Parse inputs\nports = json.loads('''$activity.definition_activity_02BV3L9W4Y9Y53kUlW2xZrQ7yTiPsgG3V6bO.output.response_body$''')\nswitch_serial = '''$activity.definition_activity_02BV3L9V3X8X42jTkV1wYqP6xShOrfF2U5aN.input.source_array[@].serial$'''\nswitch_name = '''$activity.definition_activity_02BV3L9V3X8X42jTkV1wYqP6xShOrfF2U5aN.input.source_array[@].name$'''\ntarget_vlan = $workflow.definition_workflow_02BV3L9PN4G8M3lAqI0xYdr2M8nHwKfO9tQ.input.variable_workflow_02BV3L9P9XS694zHdP7yAfT4oMaIkYrF5uG$\napi_key = '''$workflow.definition_workflow_02BV3L9PN4G8M3lAqI0xYdr2M8nHwKfO9tQ.local.variable_workflow_02BV3L9P9YT7A5aIeQ8zBgU5pNbJlZsG6vH$'''\n\nupdated = 0\nskipped = 0\nerrors = 0\nresults = []\n\n# Set up HTTPS connection\nctx = ssl.create_default_context()\nconn = http.client.HTTPSConnection('api.meraki.com', context=ctx)\nheaders = {\n    'X-Cisco-Meraki-API-Key': api_key,\n    'Content-Type': 'application/json',\n    'Accept': 'application/json'\n}\n\nfor port in ports:\n    port_id = port.get('portId', '')\n    port_type = port.get('type', 'access')\n    current_vlan = port.get('vlan', 0)\n    link_negotiation = port.get('linkNegotiation', '')\n    \n    # Skip trunk ports and uplinks\n    if port_type != 'access':\n        skipped += 1\n        results.append(f'  Port {port_id}: SKIPPED (trunk/uplink)')\n        continue\n    \n    # Skip if already on target VLAN\n    if current_vlan == target_vlan:\n        skipped += 1\n        results.append(f'  Port {port_id}: SKIPPED (already VLAN {target_vlan})')\n        continue\n    \n    # Update the port VLAN\n    body = json.dumps({'vlan': target_vlan})\n    try:\n        conn.request('PUT', f'/api/v1/devices/{switch_serial}/switch/ports/{port_id}', body=body, headers=headers)\n        resp = conn.getresponse()\n        resp_data = resp.read()\n        \n        if resp.status == 200:\n            updated += 1\n            results.append(f'  Port {port_id}: VLAN {current_vlan} -> {target_vlan} ✓')\n        else:\n            errors += 1\n            results.append(f'  Port {port_id}: FAILED (HTTP {resp.status})')\n    except Exception as e:\n        errors += 1\n        results.append(f'  Port {port_id}: ERROR ({str(e)})')\n\nconn.close()\n\nswitch_summary = f'{switch_name} ({switch_serial}): {updated} updated, {skipped} skipped, {errors} errors\\n' + '\\n'.join(results)\nprint(switch_summary)",
+              "script_queries": [
+                {
+                  "script_query": "updated",
+                  "script_query_name": "ports_updated",
+                  "script_query_type": "integer"
+                },
+                {
+                  "script_query": "skipped",
+                  "script_query_name": "ports_skipped",
+                  "script_query_type": "integer"
+                },
+                {
+                  "script_query": "switch_summary",
+                  "script_query_name": "switch_summary",
+                  "script_query_type": "string"
+                }
+              ],
+              "skip_execution": false
+            },
+            "object_type": "definition_activity"
+          }
+        ]
+      },
+      {
+        "unique_name": "definition_activity_02BV3L9Z7B2B86nXoZ5aCtT0bWlSviJ6Y9eR",
+        "name": "Execute Python Script",
+        "title": "Compile Final Results Summary",
+        "type": "python3.script",
+        "base_type": "activity",
+        "properties": {
+          "action_timeout": 180,
+          "continue_on_failure": false,
+          "description": "Compile the final summary of all VLAN changes across all switches",
+          "display_name": "Compile Final Results Summary",
+          "script": "target_vlan = $workflow.definition_workflow_02BV3L9PN4G8M3lAqI0xYdr2M8nHwKfO9tQ.input.variable_workflow_02BV3L9P9XS694zHdP7yAfT4oMaIkYrF5uG$\n\nsummary = f'=== VLAN Change Summary ===\\n'\nsummary += f'Target VLAN: {target_vlan}\\n'\nsummary += f'Operation: Change all access ports to VLAN {target_vlan}\\n'\nsummary += f'Status: Complete\\n'\nsummary += f'==========================='\n\nprint(summary)",
+          "script_queries": [
+            {
+              "script_query": "summary",
+              "script_query_name": "final_summary",
+              "script_query_type": "string"
+            }
+          ],
+          "skip_execution": false
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_02BV3LA08C3C97oYpA6bDuU1cXmTwjK7Z0fS",
+        "name": "Set Variables",
+        "title": "Set Output Results",
+        "type": "core.set_multiple_variables",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": false,
+          "display_name": "Set Output Results",
+          "skip_execution": false,
+          "variables_to_update": [
+            {
+              "variable_to_update": "$workflow.definition_workflow_02BV3L9PN4G8M3lAqI0xYdr2M8nHwKfO9tQ.output.variable_workflow_02BV3L9P9ZU8B6bJfR9aChV6qOcKmAtH7wI$",
+              "variable_value_new": "$activity.definition_activity_02BV3L9Z7B2B86nXoZ5aCtT0bWlSviJ6Y9eR.output.script_queries.final_summary$"
+            }
+          ]
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_02BV3LA19D4D08pZqB7cEvV2dYnUxkL8A1gT",
+        "name": "Completed",
+        "title": "VLAN Changes Complete",
+        "type": "logic.completed",
+        "base_type": "activity",
+        "properties": {
+          "completion_type": "succeeded",
+          "continue_on_failure": false,
+          "display_name": "VLAN Changes Complete",
+          "result_message": "Successfully processed all switches. $activity.definition_activity_02BV3L9Z7B2B86nXoZ5aCtT0bWlSviJ6Y9eR.output.script_queries.final_summary$",
+          "skip_execution": false
+        },
+        "object_type": "definition_activity"
+      }
+    ],
+    "categories": ["category_02BV3L9FMZQ7K4pLnY3wMeR6jHzFgTsC1rN"]
+  },
+  "categories": {
+    "category_02BV3L9FMZQ7K4pLnY3wMeR6jHzFgTsC1rN": {
+      "unique_name": "category_02BV3L9FMZQ7K4pLnY3wMeR6jHzFgTsC1rN",
+      "name": "University Network Operations",
+      "title": "University Network Operations",
+      "type": "basic.category",
+      "base_type": "category",
+      "category_type": "custom",
+      "object_type": "category"
+    }
+  },
+  "targets": {
+    "definition_target_02BV3L9MERAKI_API_TARGET001": {
+      "unique_name": "definition_target_02BV3L9MERAKI_API_TARGET001",
+      "name": "Meraki Dashboard API",
+      "title": "Meraki Dashboard API v1",
+      "type": "web-service.endpoint",
+      "base_type": "target",
+      "object_type": "definition_target",
+      "properties": {
+        "display_name": "Meraki Dashboard API v1",
+        "host": "api.meraki.com",
+        "ignore_proxy": false,
+        "no_runtime_user": true,
+        "path": "/api/v1",
+        "protocol": "https"
+      }
+    }
+  }
+}

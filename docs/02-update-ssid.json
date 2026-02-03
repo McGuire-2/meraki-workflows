@@ -1,0 +1,515 @@
+{
+  "workflow": {
+    "unique_name": "definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP",
+    "name": "update-network-ssid",
+    "title": "Update/Push SSID Configuration",
+    "type": "generic.workflow",
+    "base_type": "workflow",
+    "variables": [
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Network ID",
+          "type": "datatype.string",
+          "description": "The Meraki network ID where the SSID should be updated",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QS3M7P7VR583xFcO4wLdQ8nMzGjVoS2sF",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.integer",
+        "properties": {
+          "value": 0,
+          "scope": "input",
+          "name": "SSID Number",
+          "type": "datatype.integer",
+          "description": "SSID slot number (0-14) to update",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QS3M7P7VZ7J4qMdP3wKcG9lNxEhWrC3sG",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "SSID Name",
+          "type": "datatype.string",
+          "description": "New name for the SSID",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QS3M7P7W1KL7oQfR6tYeP2oNzFkYsD4sH",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.boolean",
+        "properties": {
+          "value": true,
+          "scope": "input",
+          "name": "Enable SSID",
+          "type": "datatype.boolean",
+          "description": "Whether the SSID should be enabled or disabled",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QS3M7P7W4NM8pRhT7uZfQ3pOxGlZtE5sI",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "psk",
+          "scope": "input",
+          "name": "Authentication Mode",
+          "type": "datatype.string",
+          "description": "Authentication mode: open, psk, 8021x-radius",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QS3M7P7W7PQ9sUjV8vAgR4qPyHmAuF6sJ",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.secure_string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "PSK Password",
+          "type": "datatype.secure_string",
+          "description": "Pre-shared key password (required if auth mode is psk)",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QS3M7P7WAPS2tWkX9wBhS5rQzInBvG7sK",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.secure_string",
+        "properties": {
+          "value": "*****",
+          "scope": "local",
+          "name": "Meraki API Key",
+          "type": "datatype.secure_string",
+          "description": "Meraki Dashboard API Key with wireless configuration permissions",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QS3M7P7WDQT3uXlY1wChT6sRzJoCwH8sL",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "local",
+          "name": "Update Results",
+          "type": "datatype.string",
+          "description": "Results of the SSID update operation",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QS3M7P7WGRU4vYmZ2wDiU7tSzKpDxI9sM",
+        "object_type": "variable_workflow"
+      }
+    ],
+    "properties": {
+      "atomic": {
+        "is_atomic": false
+      },
+      "delete_workflow_instance": false,
+      "description": "This workflow updates an SSID configuration in a Meraki wireless network. It allows changing the SSID name, enable/disable status, authentication mode, and password. Commonly used for seasonal password changes, guest network management, or security policy updates.",
+      "display_name": "Update/Push SSID Configuration",
+      "runtime_user": {
+        "override_target_runtime_user": false,
+        "specify_on_workflow_start": false,
+        "target_default": true
+      },
+      "target": {
+        "execute_on_target_group": false,
+        "execute_on_workflow_target": false,
+        "no_target": true,
+        "specify_on_workflow_start": false
+      }
+    },
+    "object_type": "definition_workflow",
+    "actions": [
+      {
+        "unique_name": "definition_activity_01QS3M7T8R9O43wZyL4tNhG7oKzFqXsM6rE",
+        "name": "HTTP Request",
+        "title": "Get Current SSID Configuration",
+        "type": "web-service.http_request",
+        "base_type": "activity",
+        "properties": {
+          "accept": "application/json",
+          "action_timeout": 180,
+          "allow_auto_redirect": true,
+          "content_type": "application/json",
+          "continue_on_error_status_code": false,
+          "continue_on_failure": false,
+          "custom_headers": [
+            {
+              "name": "X-Cisco-Meraki-API-Key",
+              "value": "$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.local.variable_workflow_01QS3M7P7WDQT3uXlY1wChT6sRzJoCwH8sL$"
+            }
+          ],
+          "display_name": "Get Current SSID Configuration",
+          "method": "GET",
+          "relative_url": "/networks/$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7VR583xFcO4wLdQ8nMzGjVoS2sF$/wireless/ssids/$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7VZ7J4qMdP3wKcG9lNxEhWrC3sG$",
+          "runtime_user": {
+            "override_target_runtime_user": false,
+            "target_default": true
+          },
+          "skip_execution": false,
+          "target": {
+            "override_workflow_target": true,
+            "target_id": "definition_target_01QS3M7LXM8P94rXoR0wLcM3nIzGkZqF5sB"
+          }
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_01QS3M7YWZ0Q54yZzM5tOhH8pLzGrYtN7rF",
+        "name": "Condition Block",
+        "title": "Check Get SSID Response",
+        "type": "logic.if_else",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": false,
+          "display_name": "Check Get SSID Response",
+          "skip_execution": false
+        },
+        "object_type": "definition_activity",
+        "blocks": [
+          {
+            "unique_name": "definition_activity_01QS3M83LX1R65zZAO6tPiI9qMzHsZuO8rG",
+            "name": "Condition Branch",
+            "title": "Success (200)",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_01QS3M7T8R9O43wZyL4tNhG7oKzFqXsM6rE.output.status_code$",
+                "operator": "eq",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "Success (200)",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01QS3M887Y2S76AZcP7tQjJ1rNzItAvP9rH",
+                "name": "Execute Python Script",
+                "title": "Build SSID Update Payload",
+                "type": "python3.script",
+                "base_type": "activity",
+                "properties": {
+                  "action_timeout": 180,
+                  "continue_on_failure": false,
+                  "display_name": "Build SSID Update Payload",
+                  "script": "import json\n\n# Get current SSID configuration\ncurrent_config = $activity.definition_activity_01QS3M7T8R9O43wZyL4tNhG7oKzFqXsM6rE.output.response_body$\n\n# Get input parameters\nnew_name = '$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7W1KL7oQfR6tYeP2oNzFkYsD4sH$'\nssid_enabled = $workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7W4NM8pRhT7uZfQ3pOxGlZtE5sI$\nauth_mode = '$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7W7PQ9sUjV8vAgR4qPyHmAuF6sJ$'\npsk_password = '$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7WAPS2tWkX9wBhS5rQzInBvG7sK$'\n\n# Build update payload - preserve existing settings unless explicitly changed\nupdate_payload = {\n    'name': new_name,\n    'enabled': ssid_enabled,\n    'authMode': auth_mode if auth_mode else current_config.get('authMode', 'psk')\n}\n\n# Add PSK if using PSK authentication\nif update_payload['authMode'] == 'psk' and psk_password:\n    update_payload['psk'] = psk_password\n    update_payload['encryptionMode'] = 'wpa'\n    update_payload['wpaEncryptionMode'] = 'WPA2 only'\n\n# Preserve other critical settings from current config\npreserve_fields = [\n    'bandSelection', 'minBitrate', 'perClientBandwidthLimitUp', 'perClientBandwidthLimitDown',\n    'ipAssignmentMode', 'useVlanTagging', 'vlanId', 'walledGardenEnabled',\n    'splashPage', 'radiusServers', 'radiusAccountingEnabled'\n]\n\nfor field in preserve_fields:\n    if field in current_config:\n        update_payload[field] = current_config[field]\n\n# Convert to JSON string for the HTTP request\npayload_json = json.dumps(update_payload, indent=2)\n\n# Log the changes\nchanges = []\nif current_config.get('name', '') != new_name:\n    changes.append(f\"Name: '{current_config.get('name', 'N/A')}' → '{new_name}'\")\nif current_config.get('enabled', False) != ssid_enabled:\n    changes.append(f\"Enabled: {current_config.get('enabled', False)} → {ssid_enabled}\")\nif auth_mode and current_config.get('authMode', '') != auth_mode:\n    changes.append(f\"Auth Mode: '{current_config.get('authMode', 'N/A')}' → '{auth_mode}'\")\nif psk_password:\n    changes.append(\"Password: Updated\")\n\nchanges_summary = '; '.join(changes) if changes else 'No changes detected'\n\nprint(f\"SSID Update Summary: {changes_summary}\")\nprint(f\"Update payload: {payload_json}\")",
+                  "script_queries": [
+                    {
+                      "script_query": "payload_json",
+                      "script_query_name": "update_payload",
+                      "script_query_type": "string"
+                    },
+                    {
+                      "script_query": "changes_summary",
+                      "script_query_name": "changes_summary",
+                      "script_query_type": "string"
+                    }
+                  ],
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QS3M8C6Z3T87BZdQ8tRkK2sOzJuBwQ1rI",
+                "name": "HTTP Request",
+                "title": "Update SSID Configuration",
+                "type": "web-service.http_request",
+                "base_type": "activity",
+                "properties": {
+                  "accept": "application/json",
+                  "action_timeout": 180,
+                  "allow_auto_redirect": true,
+                  "content_type": "application/json",
+                  "continue_on_error_status_code": false,
+                  "continue_on_failure": false,
+                  "custom_headers": [
+                    {
+                      "name": "X-Cisco-Meraki-API-Key",
+                      "value": "$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.local.variable_workflow_01QS3M7P7WDQT3uXlY1wChT6sRzJoCwH8sL$"
+                    }
+                  ],
+                  "display_name": "Update SSID Configuration",
+                  "method": "PUT",
+                  "relative_url": "/networks/$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7VR583xFcO4wLdQ8nMzGjVoS2sF$/wireless/ssids/$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7VZ7J4qMdP3wKcG9lNxEhWrC3sG$",
+                  "request_body": "$activity.definition_activity_01QS3M887Y2S76AZcP7tQjJ1rNzItAvP9rH.output.script_queries.update_payload$",
+                  "runtime_user": {
+                    "override_target_runtime_user": false,
+                    "target_default": true
+                  },
+                  "skip_execution": false,
+                  "target": {
+                    "override_workflow_target": true,
+                    "target_id": "definition_target_01QS3M7LXM8P94rXoR0wLcM3nIzGkZqF5sB"
+                  }
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QS3M8H5Y4U98CZeR9tSlL3tPzKvCxR2rJ",
+                "name": "Condition Block",
+                "title": "Check Update Response",
+                "type": "logic.if_else",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": false,
+                  "display_name": "Check Update Response",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity",
+                "blocks": [
+                  {
+                    "unique_name": "definition_activity_01QS3M8M4X5V19DZfS1tTmM4uQzLwDyS3rK",
+                    "name": "Condition Branch",
+                    "title": "Update Success (200)",
+                    "type": "logic.condition_block",
+                    "base_type": "activity",
+                    "properties": {
+                      "condition": {
+                        "left_operand": "$activity.definition_activity_01QS3M8C6Z3T87BZdQ8tRkK2sOzJuBwQ1rI.output.status_code$",
+                        "operator": "eq",
+                        "right_operand": 200
+                      },
+                      "continue_on_failure": false,
+                      "display_name": "Update Success (200)",
+                      "skip_execution": false
+                    },
+                    "object_type": "definition_activity",
+                    "actions": [
+                      {
+                        "unique_name": "definition_activity_01QS3M8R3W6W21EZgT2tUnN5vRzMxEzT4rL",
+                        "name": "Execute Python Script",
+                        "title": "Generate Success Report",
+                        "type": "python3.script",
+                        "base_type": "activity",
+                        "properties": {
+                          "action_timeout": 60,
+                          "continue_on_failure": false,
+                          "display_name": "Generate Success Report",
+                          "script": "import json\nfrom datetime import datetime\n\n# Get workflow parameters\nnetwork_id = '$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7VR583xFcO4wLdQ8nMzGjVoS2sF$'\nssid_number = $workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7VZ7J4qMdP3wKcG9lNxEhWrC3sG$\nssid_name = '$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7W1KL7oQfR6tYeP2oNzFkYsD4sH$'\nchanges_summary = '$activity.definition_activity_01QS3M887Y2S76AZcP7tQjJ1rNzItAvP9rH.output.script_queries.changes_summary$'\n\n# Get updated configuration from API response\nupdated_config = $activity.definition_activity_01QS3M8C6Z3T87BZdQ8tRkK2sOzJuBwQ1rI.output.response_body$\n\n# Generate success report\ntimestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')\nsuccess_report = f\"\"\"SSID Update Completed Successfully\n===================================\nTimestamp: {timestamp}\nNetwork ID: {network_id}\nSSID Number: {ssid_number}\nSSID Name: {ssid_name}\n\nChanges Applied:\n{changes_summary}\n\nCurrent SSID Configuration:\n- Name: {updated_config.get('name', 'N/A')}\n- Enabled: {updated_config.get('enabled', False)}\n- Auth Mode: {updated_config.get('authMode', 'N/A')}\n- Encryption: {updated_config.get('encryptionMode', 'N/A')}\n- VLAN: {updated_config.get('vlanId', 'Default')}\n\nNote: Configuration changes will be applied to all access points \nin the network and may take 1-2 minutes to propagate.\"\"\"\n\nprint(success_report)",
+                          "script_queries": [
+                            {
+                              "script_query": "success_report",
+                              "script_query_name": "completion_report",
+                              "script_query_type": "string"
+                            }
+                          ],
+                          "skip_execution": false
+                        },
+                        "object_type": "definition_activity"
+                      },
+                      {
+                        "unique_name": "definition_activity_01QS3M8W2V7X32FZhU3tVoO6wSzNyF0U5rM",
+                        "name": "Set Variables",
+                        "title": "Store Success Results",
+                        "type": "core.set_multiple_variables",
+                        "base_type": "activity",
+                        "properties": {
+                          "continue_on_failure": false,
+                          "display_name": "Store Success Results",
+                          "skip_execution": false,
+                          "variables_to_update": [
+                            {
+                              "variable_to_update": "$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.local.variable_workflow_01QS3M7P7WGRU4vYmZ2wDiU7tSzKpDxI9sM$",
+                              "variable_value_new": "$activity.definition_activity_01QS3M8R3W6W21EZgT2tUnN5vRzMxEzT4rL.output.script_queries.completion_report$"
+                            }
+                          ]
+                        },
+                        "object_type": "definition_activity"
+                      }
+                    ]
+                  },
+                  {
+                    "unique_name": "definition_activity_01QS3M911U8Y43GZiV4tWpP7xTzOzG1V6rN",
+                    "name": "Condition Branch",
+                    "title": "Update Failed",
+                    "type": "logic.condition_block",
+                    "base_type": "activity",
+                    "properties": {
+                      "condition": {
+                        "left_operand": "$activity.definition_activity_01QS3M8C6Z3T87BZdQ8tRkK2sOzJuBwQ1rI.output.status_code$",
+                        "operator": "ne",
+                        "right_operand": 200
+                      },
+                      "continue_on_failure": false,
+                      "display_name": "Update Failed",
+                      "skip_execution": false
+                    },
+                    "object_type": "definition_activity",
+                    "actions": [
+                      {
+                        "unique_name": "definition_activity_01QS3M960T9Z54HZjW5tXqQ8yUzPzH2W7rO",
+                        "name": "Execute Python Script",
+                        "title": "Generate Error Report",
+                        "type": "python3.script",
+                        "base_type": "activity",
+                        "properties": {
+                          "action_timeout": 60,
+                          "continue_on_failure": false,
+                          "display_name": "Generate Error Report",
+                          "script": "import json\nfrom datetime import datetime\n\n# Get error details\nstatus_code = $activity.definition_activity_01QS3M8C6Z3T87BZdQ8tRkK2sOzJuBwQ1rI.output.status_code$\nerror_response = '$activity.definition_activity_01QS3M8C6Z3T87BZdQ8tRkK2sOzJuBwQ1rI.output.response_body$'\nssid_number = $workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7VZ7J4qMdP3wKcG9lNxEhWrC3sG$\nnetwork_id = '$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7VR583xFcO4wLdQ8nMzGjVoS2sF$'\n\n# Determine error category\nerror_category = \"Unknown Error\"\nif status_code == 400:\n    error_category = \"Bad Request - Invalid configuration parameters\"\nelif status_code == 401:\n    error_category = \"Unauthorized - API key permissions insufficient\"\nelif status_code == 403:\n    error_category = \"Forbidden - Access denied to network resource\"\nelif status_code == 404:\n    error_category = \"Not Found - Network or SSID does not exist\"\nelif status_code == 422:\n    error_category = \"Validation Error - Configuration parameters invalid\"\nelif status_code == 429:\n    error_category = \"Rate Limited - Too many requests\"\n\n# Generate error report\ntimestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')\nerror_report = f\"\"\"SSID Update Failed\n==================\nTimestamp: {timestamp}\nNetwork ID: {network_id}\nSSID Number: {ssid_number}\nHTTP Status: {status_code}\nError Category: {error_category}\n\nAPI Response:\n{error_response}\n\nTroubleshooting:\n- Verify network ID is correct and accessible\n- Check SSID number is valid (0-14)\n- Ensure API key has wireless configuration permissions\n- Validate authentication mode and password requirements\n- Check for conflicting SSID names in the network\"\"\"\n\nprint(error_report)",
+                          "script_queries": [
+                            {
+                              "script_query": "error_report",
+                              "script_query_name": "error_details",
+                              "script_query_type": "string"
+                            }
+                          ],
+                          "skip_execution": false
+                        },
+                        "object_type": "definition_activity"
+                      },
+                      {
+                        "unique_name": "definition_activity_01QS3M9AZS1A65IZkX6tYrR9zVzQ0I3X8rP",
+                        "name": "Set Variables",
+                        "title": "Store Error Results",
+                        "type": "core.set_multiple_variables",
+                        "base_type": "activity",
+                        "properties": {
+                          "continue_on_failure": false,
+                          "display_name": "Store Error Results",
+                          "skip_execution": false,
+                          "variables_to_update": [
+                            {
+                              "variable_to_update": "$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.local.variable_workflow_01QS3M7P7WGRU4vYmZ2wDiU7tSzKpDxI9sM$",
+                              "variable_value_new": "$activity.definition_activity_01QS3M960T9Z54HZjW5tXqQ8yUzPzH2W7rO.output.script_queries.error_details$"
+                            }
+                          ]
+                        },
+                        "object_type": "definition_activity"
+                      },
+                      {
+                        "unique_name": "definition_activity_01QS3M9FR12B76JZlY7tZsS1AWzR1J4Y9rQ",
+                        "name": "Completed",
+                        "title": "Workflow Failed - Update Error",
+                        "type": "logic.completed",
+                        "base_type": "activity",
+                        "properties": {
+                          "completion_type": "failed-completed",
+                          "continue_on_failure": false,
+                          "display_name": "Workflow Failed - SSID Update Error",
+                          "result_message": "Failed to update SSID configuration. Status: $activity.definition_activity_01QS3M8C6Z3T87BZdQ8tRkK2sOzJuBwQ1rI.output.status_code$. Check error details in workflow results.",
+                          "skip_execution": false
+                        },
+                        "object_type": "definition_activity"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "unique_name": "definition_activity_01QS3M9KQ03C87KZmZ8t0tT2BXzS2K5Z1rR",
+            "name": "Condition Branch",
+            "title": "Get SSID Failed",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_01QS3M7T8R9O43wZyL4tNhG7oKzFqXsM6rE.output.status_code$",
+                "operator": "ne",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "Get SSID Failed",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01QS3M9PP14D98LZn1uA1uU3CYzT3L6A2rS",
+                "name": "Set Variables",
+                "title": "Set Get SSID Error",
+                "type": "core.set_multiple_variables",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": false,
+                  "display_name": "Set Get SSID Error Message",
+                  "skip_execution": false,
+                  "variables_to_update": [
+                    {
+                      "variable_to_update": "$workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.local.variable_workflow_01QS3M7P7WGRU4vYmZ2wDiU7tSzKpDxI9sM$",
+                      "variable_value_new": "Failed to retrieve current SSID configuration. HTTP Status: $activity.definition_activity_01QS3M7T8R9O43wZyL4tNhG7oKzFqXsM6rE.output.status_code$. Please verify network ID, SSID number (0-14), and API key permissions."
+                    }
+                  ]
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QS3M9UO25E19MZo2vB2vV4DZzU4M7B3rT",
+                "name": "Completed",
+                "title": "Workflow Failed - Get SSID Error",
+                "type": "logic.completed",
+                "base_type": "activity",
+                "properties": {
+                  "completion_type": "failed-completed",
+                  "continue_on_failure": false,
+                  "display_name": "Workflow Failed - Cannot Get SSID",
+                  "result_message": "Unable to retrieve current SSID configuration for SSID $workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7VZ7J4qMdP3wKcG9lNxEhWrC3sG$ in network $workflow.definition_workflow_01QS3M7PN2G8K3lXpJ6wYdR9mLzGhUnQ4sP.input.variable_workflow_01QS3M7P7VR583xFcO4wLdQ8nMzGjVoS2sF$ (Status: $activity.definition_activity_01QS3M7T8R9O43wZyL4tNhG7oKzFqXsM6rE.output.status_code$)",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "categories": [
+      "category_01QS3M7HMZR8K4qMdP2wLcQ7nHzGjVoS3sG"
+    ]
+  },
+  "categories": {
+    "category_01QS3M7HMZR8K4qMdP2wLcQ7nHzGjVoS3sG": {
+      "unique_name": "category_01QS3M7HMZR8K4qMdP2wLcQ7nHzGjVoS3sG",
+      "name": "University Wireless Management",
+      "title": "University Wireless Management",
+      "type": "basic.category",
+      "base_type": "category",
+      "category_type": "custom",
+      "object_type": "category"
+    }
+  },
+  "targets": {
+    "definition_target_01QS3M7LXM8P94rXoR0wLcM3nIzGkZqF5sB": {
+      "unique_name": "definition_target_01QS3M7LXM8P94rXoR0wLcM3nIzGkZqF5sB",
+      "name": "Meraki Dashboard API",
+      "title": "Meraki Dashboard API v1",
+      "type": "web-service.endpoint",
+      "base_type": "target",
+      "object_type": "definition_target",
+      "properties": {
+        "disable_certificate_validation": false,
+        "display_name": "Meraki Dashboard API v1",
+        "host": "api.meraki.com",
+        "ignore_proxy": false,
+        "no_runtime_user": true,
+        "path": "/api/v1",
+        "protocol": "https"
+      }
+    }
+  }
+}

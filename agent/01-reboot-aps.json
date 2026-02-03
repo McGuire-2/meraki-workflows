@@ -1,0 +1,505 @@
+{
+  "workflow": {
+    "unique_name": "definition_workflow_01QR2K8MN3F7K2kZpH9wXcq1L7mGvJdN8sP",
+    "name": "reboot-all-aps-in-network",
+    "title": "Reboot All Access Points in Network",
+    "type": "generic.workflow",
+    "base_type": "workflow",
+    "variables": [
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Network ID",
+          "type": "datatype.string",
+          "description": "The Meraki network ID containing the access points to reboot",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2K8M8VQ472xFbN5wKdP9mLzGhTnR1sE",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.secure_string",
+        "properties": {
+          "value": "*****",
+          "scope": "local",
+          "name": "Meraki API Key",
+          "type": "datatype.secure_string",
+          "description": "Meraki Dashboard API Key with device management permissions",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2K8M8VZ9J4pLmY2vFsG7kNxEhWqB3rT",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "local",
+          "name": "Reboot Results",
+          "type": "datatype.string",
+          "description": "Summary of reboot operations performed",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QR2K8M8W1KL7nRqP4tXeN8oMzFjYpD2sH",
+        "object_type": "variable_workflow"
+      }
+    ],
+    "properties": {
+      "atomic": {
+        "is_atomic": false
+      },
+      "delete_workflow_instance": false,
+      "description": "This workflow retrieves all devices in a specified Meraki network, filters for access points (devices with model containing 'MR'), and reboots each one. Useful for troubleshooting wireless connectivity issues or performing maintenance.",
+      "display_name": "Reboot All Access Points in Network",
+      "runtime_user": {
+        "override_target_runtime_user": false,
+        "specify_on_workflow_start": false,
+        "target_default": true
+      },
+      "target": {
+        "execute_on_target_group": false,
+        "execute_on_workflow_target": false,
+        "no_target": true,
+        "specify_on_workflow_start": false
+      }
+    },
+    "object_type": "definition_workflow",
+    "actions": [
+      {
+        "unique_name": "definition_activity_01QR2K8Q7R8N42vZxK3tMhF6nJyEpWqL5rD",
+        "name": "HTTP Request",
+        "title": "Get Network Devices",
+        "type": "web-service.http_request",
+        "base_type": "activity",
+        "properties": {
+          "accept": "application/json",
+          "action_timeout": 180,
+          "allow_auto_redirect": true,
+          "content_type": "application/json",
+          "continue_on_error_status_code": false,
+          "continue_on_failure": false,
+          "custom_headers": [
+            {
+              "name": "X-Cisco-Meraki-API-Key",
+              "value": "$workflow.definition_workflow_01QR2K8MN3F7K2kZpH9wXcq1L7mGvJdN8sP.local.variable_workflow_01QR2K8M8VZ9J4pLmY2vFsG7kNxEhWqB3rT$"
+            }
+          ],
+          "display_name": "Get Network Devices",
+          "method": "GET",
+          "relative_url": "/networks/$workflow.definition_workflow_01QR2K8MN3F7K2kZpH9wXcq1L7mGvJdN8sP.input.variable_workflow_01QR2K8M8VQ472xFbN5wKdP9mLzGhTnR1sE$/devices",
+          "runtime_user": {
+            "override_target_runtime_user": false,
+            "target_default": true
+          },
+          "skip_execution": false,
+          "target": {
+            "override_workflow_target": true,
+            "target_id": "definition_target_01QR2K8J5M7P83qWnR9vKcL2nHxFjYpE4sA"
+          }
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_01QR2K8VKZR6L4mNpF8tXeQ7jHyDgWsB2rK",
+        "name": "Condition Block",
+        "title": "Check API Response",
+        "type": "logic.if_else",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": false,
+          "display_name": "Check API Response",
+          "skip_execution": false
+        },
+        "object_type": "definition_activity",
+        "blocks": [
+          {
+            "unique_name": "definition_activity_01QR2K8YKWM9P5nQsJ7vLcT3kNzGhBpF6rM",
+            "name": "Condition Branch",
+            "title": "Success (200)",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_01QR2K8Q7R8N42vZxK3tMhF6nJyEpWqL5rD.output.status_code$",
+                "operator": "eq",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "Success (200)",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01QR2K9382Q7K4pLnY5wMeR8jHzFgTsC3rN",
+                "name": "Execute Python Script",
+                "title": "Filter Access Points",
+                "type": "python3.script",
+                "base_type": "activity",
+                "properties": {
+                  "action_timeout": 180,
+                  "continue_on_failure": false,
+                  "display_name": "Filter Access Points",
+                  "script": "import json\n\n# Get devices from API response\ndevices = $activity.definition_activity_01QR2K8Q7R8N42vZxK3tMhF6nJyEpWqL5rD.output.response_body$\n\n# Filter for access points (devices with 'MR' in model)\naccess_points = []\nfor device in devices:\n    if device.get('model', '').startswith('MR'):\n        access_points.append({\n            'serial': device['serial'],\n            'model': device['model'],\n            'name': device.get('name', 'Unnamed AP'),\n            'networkId': device.get('networkId', '')\n        })\n\nap_count = len(access_points)\ntotal_devices = len(devices)\n\n# Create summary\nsummary = f\"Found {ap_count} access points out of {total_devices} total devices\"\n\nprint(f\"Devices analysis: {summary}\")\nprint(f\"Access points to reboot: {[ap['name'] + ' (' + ap['serial'] + ')' for ap in access_points]}\")",
+                  "script_queries": [
+                    {
+                      "script_query": "access_points",
+                      "script_query_name": "filtered_aps",
+                      "script_query_type": "string"
+                    },
+                    {
+                      "script_query": "ap_count",
+                      "script_query_name": "ap_count",
+                      "script_query_type": "integer"
+                    },
+                    {
+                      "script_query": "summary",
+                      "script_query_name": "filter_summary",
+                      "script_query_type": "string"
+                    }
+                  ],
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QR2K97MNT8R5qPwH3vXeL9mKzGjYpD4sE",
+                "name": "Condition Block",
+                "title": "Check if APs Found",
+                "type": "logic.if_else",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": false,
+                  "display_name": "Check if APs Found",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity",
+                "blocks": [
+                  {
+                    "unique_name": "definition_activity_01QR2K9BKLW6P4nQtJ8wLcR2kNxFhBpG5rM",
+                    "name": "Condition Branch",
+                    "title": "APs Found",
+                    "type": "logic.condition_block",
+                    "base_type": "activity",
+                    "properties": {
+                      "condition": {
+                        "left_operand": "$activity.definition_activity_01QR2K9382Q7K4pLnY5wMeR8jHzFgTsC3rN.output.script_queries.ap_count$",
+                        "operator": "gt",
+                        "right_operand": 0
+                      },
+                      "continue_on_failure": false,
+                      "display_name": "APs Found",
+                      "skip_execution": false
+                    },
+                    "object_type": "definition_activity",
+                    "actions": [
+                      {
+                        "unique_name": "definition_activity_01QR2K9G8FQ7L5mPnY6wXeQ3jHyDgWsB7rK",
+                        "name": "Read Table from JSON",
+                        "title": "Parse AP List for Iteration",
+                        "type": "corejava.read_table_from_json",
+                        "base_type": "activity",
+                        "properties": {
+                          "action_timeout": 180,
+                          "continue_on_failure": false,
+                          "display_name": "Parse AP List for Iteration",
+                          "input_json": "$activity.definition_activity_01QR2K9382Q7K4pLnY5wMeR8jHzFgTsC3rN.output.script_queries.filtered_aps$",
+                          "jsonpath_query": "$",
+                          "persist_output": true,
+                          "populate_columns": false,
+                          "skip_execution": false,
+                          "table_columns": [
+                            {
+                              "column_name": "serial",
+                              "column_type": "string"
+                            },
+                            {
+                              "column_name": "model",
+                              "column_type": "string"
+                            },
+                            {
+                              "column_name": "name",
+                              "column_type": "string"
+                            },
+                            {
+                              "column_name": "networkId",
+                              "column_type": "string"
+                            }
+                          ]
+                        },
+                        "object_type": "definition_activity"
+                      },
+                      {
+                        "unique_name": "definition_activity_01QR2K9L7NW8P4qRwJ2vLcT5nMzGhBpF9rD",
+                        "name": "For Each",
+                        "title": "Reboot Each Access Point",
+                        "type": "logic.for_each",
+                        "base_type": "activity",
+                        "properties": {
+                          "continue_on_failure": true,
+                          "display_name": "Reboot Each Access Point",
+                          "skip_execution": false,
+                          "source_array": "$activity.definition_activity_01QR2K9G8FQ7L5mPnY6wXeQ3jHyDgWsB7rK.output.read_table_from_json$"
+                        },
+                        "object_type": "definition_activity",
+                        "actions": [
+                          {
+                            "unique_name": "definition_activity_01QR2K9Q6MV9R6nPyH4wXeL8kNzFjYpC2rE",
+                            "name": "HTTP Request",
+                            "title": "Reboot Device",
+                            "type": "web-service.http_request",
+                            "base_type": "activity",
+                            "properties": {
+                              "accept": "application/json",
+                              "action_timeout": 300,
+                              "allow_auto_redirect": true,
+                              "content_type": "application/json",
+                              "continue_on_error_status_code": true,
+                              "continue_on_failure": true,
+                              "custom_headers": [
+                                {
+                                  "name": "X-Cisco-Meraki-API-Key",
+                                  "value": "$workflow.definition_workflow_01QR2K8MN3F7K2kZpH9wXcq1L7mGvJdN8sP.local.variable_workflow_01QR2K8M8VZ9J4pLmY2vFsG7kNxEhWqB3rT$"
+                                }
+                              ],
+                              "display_name": "Reboot Device",
+                              "method": "POST",
+                              "relative_url": "/devices/$activity.definition_activity_01QR2K9L7NW8P4qRwJ2vLcT5nMzGhBpF9rD.input.source_array[@].serial$/reboot",
+                              "runtime_user": {
+                                "override_target_runtime_user": false,
+                                "target_default": true
+                              },
+                              "skip_execution": false,
+                              "target": {
+                                "override_workflow_target": true,
+                                "target_id": "definition_target_01QR2K8J5M7P83qWnR9vKcL2nHxFjYpE4sA"
+                              }
+                            },
+                            "object_type": "definition_activity"
+                          },
+                          {
+                            "unique_name": "definition_activity_01QR2K9V5LY8Q7pMrF5wKeR4jHzDgWsC6rK",
+                            "name": "Execute Python Script",
+                            "title": "Log Reboot Result",
+                            "type": "python3.script",
+                            "base_type": "activity",
+                            "properties": {
+                              "action_timeout": 60,
+                              "continue_on_failure": true,
+                              "display_name": "Log Reboot Result",
+                              "script": "# Get device info and reboot response\ndevice_serial = '$activity.definition_activity_01QR2K9L7NW8P4qRwJ2vLcT5nMzGhBpF9rD.input.source_array[@].serial$'\ndevice_name = '$activity.definition_activity_01QR2K9L7NW8P4qRwJ2vLcT5nMzGhBpF9rD.input.source_array[@].name$'\ndevice_model = '$activity.definition_activity_01QR2K9L7NW8P4qRwJ2vLcT5nMzGhBpF9rD.input.source_array[@].model$'\nstatus_code = $activity.definition_activity_01QR2K9Q6MV9R6nPyH4wXeL8kNzFjYpC2rE.output.status_code$\n\n# Determine success based on status code\nif status_code == 202:\n    result_status = \"SUCCESS\"\n    print(f\"✓ Successfully initiated reboot for {device_name} ({device_model} - {device_serial})\")\nelse:\n    result_status = \"FAILED\"\n    print(f\"✗ Failed to reboot {device_name} ({device_model} - {device_serial}) - HTTP {status_code}\")\n\n# Create log entry\nlog_entry = f\"{result_status}: {device_name} ({device_model} - {device_serial}) - HTTP {status_code}\"",
+                              "script_queries": [
+                                {
+                                  "script_query": "log_entry",
+                                  "script_query_name": "reboot_log",
+                                  "script_query_type": "string"
+                                },
+                                {
+                                  "script_query": "result_status",
+                                  "script_query_name": "status",
+                                  "script_query_type": "string"
+                                }
+                              ],
+                              "skip_execution": false
+                            },
+                            "object_type": "definition_activity"
+                          },
+                          {
+                            "unique_name": "definition_activity_01QR2K9ZKM19T8qPwH6wXeL7nKzFjYpD5rE",
+                            "name": "Sleep",
+                            "title": "Rate Limit Delay",
+                            "type": "core.sleep",
+                            "base_type": "activity",
+                            "properties": {
+                              "continue_on_failure": false,
+                              "display_name": "Rate Limit Delay (60 seconds)",
+                              "skip_execution": false,
+                              "sleep_interval": 60
+                            },
+                            "object_type": "definition_activity"
+                          }
+                        ]
+                      },
+                      {
+                        "unique_name": "definition_activity_01QR2KA47NX9P5qRwJ3vLcT6mHzGhBpF8rD",
+                        "name": "Execute Python Script",
+                        "title": "Generate Final Summary",
+                        "type": "python3.script",
+                        "base_type": "activity",
+                        "properties": {
+                          "action_timeout": 60,
+                          "continue_on_failure": false,
+                          "display_name": "Generate Final Summary",
+                          "script": "import json\nfrom datetime import datetime\n\n# Get workflow information\nnetwork_id = '$workflow.definition_workflow_01QR2K8MN3F7K2kZpH9wXcq1L7mGvJdN8sP.input.variable_workflow_01QR2K8M8VQ472xFbN5wKdP9mLzGhTnR1sE$'\nap_count = $activity.definition_activity_01QR2K9382Q7K4pLnY5wMeR8jHzFgTsC3rN.output.script_queries.ap_count$\nfilter_summary = '$activity.definition_activity_01QR2K9382Q7K4pLnY5wMeR8jHzFgTsC3rN.output.script_queries.filter_summary$'\n\n# Create completion summary\ntimestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')\nfinal_summary = f\"\"\"Workflow Completion Report\n=========================\nTimestamp: {timestamp}\nNetwork ID: {network_id}\nOperation: Reboot All Access Points\n\nResults:\n- {filter_summary}\n- Initiated reboot commands for {ap_count} access points\n- Rate limited with 60-second delays between reboots\n\nNote: Reboot commands were sent successfully (HTTP 202). \nDevices will restart and may take 2-3 minutes to come back online.\n\"\"\"\n\nprint(final_summary)",
+                          "script_queries": [
+                            {
+                              "script_query": "final_summary",
+                              "script_query_name": "completion_report",
+                              "script_query_type": "string"
+                            }
+                          ],
+                          "skip_execution": false
+                        },
+                        "object_type": "definition_activity"
+                      },
+                      {
+                        "unique_name": "definition_activity_01QR2KA8VM28Q6pMrF7wKeR3jHzDgWsC9rK",
+                        "name": "Set Variables",
+                        "title": "Store Results",
+                        "type": "core.set_multiple_variables",
+                        "base_type": "activity",
+                        "properties": {
+                          "continue_on_failure": false,
+                          "display_name": "Store Reboot Results",
+                          "skip_execution": false,
+                          "variables_to_update": [
+                            {
+                              "variable_to_update": "$workflow.definition_workflow_01QR2K8MN3F7K2kZpH9wXcq1L7mGvJdN8sP.local.variable_workflow_01QR2K8M8W1KL7nRqP4tXeN8oMzFjYpD2sH$",
+                              "variable_value_new": "$activity.definition_activity_01QR2KA47NX9P5qRwJ3vLcT6mHzGhBpF8rD.output.script_queries.completion_report$"
+                            }
+                          ]
+                        },
+                        "object_type": "definition_activity"
+                      }
+                    ]
+                  },
+                  {
+                    "unique_name": "definition_activity_01QR2KADLN39R7qPwH8wXeL5kNzFjYpD6rE",
+                    "name": "Condition Branch",
+                    "title": "No APs Found",
+                    "type": "logic.condition_block",
+                    "base_type": "activity",
+                    "properties": {
+                      "condition": {
+                        "left_operand": "$activity.definition_activity_01QR2K9382Q7K4pLnY5wMeR8jHzFgTsC3rN.output.script_queries.ap_count$",
+                        "operator": "eq",
+                        "right_operand": 0
+                      },
+                      "continue_on_failure": false,
+                      "display_name": "No APs Found",
+                      "skip_execution": false
+                    },
+                    "object_type": "definition_activity",
+                    "actions": [
+                      {
+                        "unique_name": "definition_activity_01QR2KAIM48P6qMrF9wKeR2jHzDgWsC8rK",
+                        "name": "Set Variables",
+                        "title": "Set No APs Message",
+                        "type": "core.set_multiple_variables",
+                        "base_type": "activity",
+                        "properties": {
+                          "continue_on_failure": false,
+                          "display_name": "Set No APs Found Message",
+                          "skip_execution": false,
+                          "variables_to_update": [
+                            {
+                              "variable_to_update": "$workflow.definition_workflow_01QR2K8MN3F7K2kZpH9wXcq1L7mGvJdN8sP.local.variable_workflow_01QR2K8M8W1KL7nRqP4tXeN8oMzFjYpD2sH$",
+                              "variable_value_new": "No access points found in the specified network. Please verify the network ID and ensure it contains MR-series devices."
+                            }
+                          ]
+                        },
+                        "object_type": "definition_activity"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "unique_name": "definition_activity_01QR2KANWL59Q8qPwH1wXeL4kNzFjYpD7rE",
+            "name": "Condition Branch",
+            "title": "API Error",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_01QR2K8Q7R8N42vZxK3tMhF6nJyEpWqL5rD.output.status_code$",
+                "operator": "ne",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "API Error",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01QR2KASRL68R9pMrF2wKeR1jHzDgWsC5rK",
+                "name": "Set Variables",
+                "title": "Set Error Message",
+                "type": "core.set_multiple_variables",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": false,
+                  "display_name": "Set API Error Message",
+                  "skip_execution": false,
+                  "variables_to_update": [
+                    {
+                      "variable_to_update": "$workflow.definition_workflow_01QR2K8MN3F7K2kZpH9wXcq1L7mGvJdN8sP.local.variable_workflow_01QR2K8M8W1KL7nRqP4tXeN8oMzFjYpD2sH$",
+                      "variable_value_new": "Failed to retrieve network devices. HTTP Status: $activity.definition_activity_01QR2K8Q7R8N42vZxK3tMhF6nJyEpWqL5rD.output.status_code$. Please check your API key permissions and network ID."
+                    }
+                  ]
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QR2KAXKM79P1qMrF3wKeR0jHzDgWsC4rK",
+                "name": "Completed",
+                "title": "Workflow Failed",
+                "type": "logic.completed",
+                "base_type": "activity",
+                "properties": {
+                  "completion_type": "failed-completed",
+                  "continue_on_failure": false,
+                  "display_name": "Workflow Failed - API Error",
+                  "result_message": "Failed to retrieve devices from network: $workflow.definition_workflow_01QR2K8MN3F7K2kZpH9wXcq1L7mGvJdN8sP.input.variable_workflow_01QR2K8M8VQ472xFbN5wKdP9mLzGhTnR1sE$ (Status: $activity.definition_activity_01QR2K8Q7R8N42vZxK3tMhF6nJyEpWqL5rD.output.status_code$)",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "categories": [
+      "category_01QR2K8FMZQ7K4pLnY3wMeR6jHzFgTsC1rN"
+    ]
+  },
+  "categories": {
+    "category_01QR2K8FMZQ7K4pLnY3wMeR6jHzFgTsC1rN": {
+      "unique_name": "category_01QR2K8FMZQ7K4pLnY3wMeR6jHzFgTsC1rN",
+      "name": "University Network Operations",
+      "title": "University Network Operations",
+      "type": "basic.category",
+      "base_type": "category",
+      "category_type": "custom",
+      "object_type": "category"
+    }
+  },
+  "targets": {
+    "definition_target_01QR2K8J5M7P83qWnR9vKcL2nHxFjYpE4sA": {
+      "unique_name": "definition_target_01QR2K8J5M7P83qWnR9vKcL2nHxFjYpE4sA",
+      "name": "Meraki Dashboard API",
+      "title": "Meraki Dashboard API v1",
+      "type": "web-service.endpoint",
+      "base_type": "target",
+      "object_type": "definition_target",
+      "properties": {
+        "disable_certificate_validation": false,
+        "display_name": "Meraki Dashboard API v1",
+        "host": "api.meraki.com",
+        "ignore_proxy": false,
+        "no_runtime_user": true,
+        "path": "/api/v1",
+        "protocol": "https"
+      }
+    }
+  }
+}

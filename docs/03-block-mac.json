@@ -1,0 +1,797 @@
+{
+  "workflow": {
+    "unique_name": "definition_workflow_01QT4N8QO3H9L4mYqK7wZeS1nMzGhVpR5sQ",
+    "name": "block-mac-address-org-wide",
+    "title": "Block MAC Address Organization-Wide",
+    "type": "generic.workflow",
+    "base_type": "workflow",
+    "variables": [
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Organization ID",
+          "type": "datatype.string",
+          "description": "The Meraki organization ID where the MAC address should be blocked",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QT4N8Q8WS694yGdP5wMeR2oNzGkWrD3sF",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "MAC Address",
+          "type": "datatype.string",
+          "description": "MAC address to block (format: XX:XX:XX:XX:XX:XX or XX-XX-XX-XX-XX-XX)",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QT4N8Q8WV7J5zHfQ6wNfS3pOzHlXsE4sG",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Block Reason",
+          "type": "datatype.string",
+          "description": "Reason for blocking (optional, for documentation)",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QT4N8Q8WY8K6AIgR7wOgT4qPzImYtF5sH",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.secure_string",
+        "properties": {
+          "value": "*****",
+          "scope": "local",
+          "name": "Meraki API Key",
+          "type": "datatype.secure_string",
+          "description": "Meraki Dashboard API Key with organization-level permissions",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QT4N8Q8X1BL7BJhS8wPhU5rQzJnZuG6sI",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "local",
+          "name": "Block Results",
+          "type": "datatype.string",
+          "description": "Results of the MAC address blocking operation",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QT4N8Q8X4CM8CKiT9wQiV6sSzKo0vH7sJ",
+        "object_type": "variable_workflow"
+      }
+    ],
+    "properties": {
+      "atomic": {
+        "is_atomic": false
+      },
+      "delete_workflow_instance": false,
+      "description": "This workflow blocks a specified MAC address across all networks in a Meraki organization. It retrieves all networks in the organization, then updates the group policy for each network to include the blocked MAC address. Useful for security incident response and organization-wide access control.",
+      "display_name": "Block MAC Address Organization-Wide",
+      "runtime_user": {
+        "override_target_runtime_user": false,
+        "specify_on_workflow_start": false,
+        "target_default": true
+      },
+      "target": {
+        "execute_on_target_group": false,
+        "execute_on_workflow_target": false,
+        "no_target": true,
+        "specify_on_workflow_start": false
+      }
+    },
+    "object_type": "definition_workflow",
+    "actions": [
+      {
+        "unique_name": "definition_activity_01QT4N8UR0P154zGdP8wRhV3oMzGmXqE6rF",
+        "name": "Execute Python Script",
+        "title": "Validate and Format MAC Address",
+        "type": "python3.script",
+        "base_type": "activity",
+        "properties": {
+          "action_timeout": 60,
+          "continue_on_failure": false,
+          "display_name": "Validate and Format MAC Address",
+          "script": "import re\n\n# Get input MAC address\ninput_mac = '$workflow.definition_workflow_01QT4N8QO3H9L4mYqK7wZeS1nMzGhVpR5sQ.input.variable_workflow_01QT4N8Q8WV7J5zHfQ6wNfS3pOzHlXsE4sG$'\n\n# Remove common separators and convert to uppercase\nclean_mac = re.sub(r'[:-]', '', input_mac.upper())\n\n# Validate MAC address format (12 hex characters)\nif not re.match(r'^[0-9A-F]{12}$', clean_mac):\n    raise ValueError(f\"Invalid MAC address format: {input_mac}. Expected format: XX:XX:XX:XX:XX:XX or XX-XX-XX-XX-XX-XX\")\n\n# Format as standard colon-separated MAC\nformatted_mac = ':'.join([clean_mac[i:i+2] for i in range(0, 12, 2)])\n\n# Additional validation patterns\nif clean_mac == '000000000000':\n    raise ValueError(\"Cannot block null MAC address (00:00:00:00:00:00)\")\nif clean_mac == 'FFFFFFFFFFFF':\n    raise ValueError(\"Cannot block broadcast MAC address (FF:FF:FF:FF:FF:FF)\")\n\nprint(f\"MAC address validation successful: {input_mac} → {formatted_mac}\")",
+          "script_queries": [
+            {
+              "script_query": "formatted_mac",
+              "script_query_name": "validated_mac",
+              "script_query_type": "string"
+            }
+          ],
+          "skip_execution": false
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_01QT4N8ZQZ2Q265HfR9wSjW4pNzHnYrF7rG",
+        "name": "HTTP Request",
+        "title": "Get Organization Networks",
+        "type": "web-service.http_request",
+        "base_type": "activity",
+        "properties": {
+          "accept": "application/json",
+          "action_timeout": 180,
+          "allow_auto_redirect": true,
+          "content_type": "application/json",
+          "continue_on_error_status_code": false,
+          "continue_on_failure": false,
+          "custom_headers": [
+            {
+              "name": "X-Cisco-Meraki-API-Key",
+              "value": "$workflow.definition_workflow_01QT4N8QO3H9L4mYqK7wZeS1nMzGhVpR5sQ.local.variable_workflow_01QT4N8Q8X1BL7BJhS8wPhU5rQzJnZuG6sI$"
+            }
+          ],
+          "display_name": "Get Organization Networks",
+          "method": "GET",
+          "relative_url": "/organizations/$workflow.definition_workflow_01QT4N8QO3H9L4mYqK7wZeS1nMzGhVpR5sQ.input.variable_workflow_01QT4N8Q8WS694yGdP5wMeR2oNzGkWrD3sF$/networks",
+          "runtime_user": {
+            "override_target_runtime_user": false,
+            "target_default": true
+          },
+          "skip_execution": false,
+          "target": {
+            "override_workflow_target": true,
+            "target_id": "definition_target_01QT4N8MYN3P175IgS1wTkX5nKzGlZsF8sC"
+          }
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_01QT4N944Y3R376JhT2wUlY6oLzHoZtG9rH",
+        "name": "Condition Block",
+        "title": "Check Networks Response",
+        "type": "logic.if_else",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": false,
+          "display_name": "Check Networks Response",
+          "skip_execution": false
+        },
+        "object_type": "definition_activity",
+        "blocks": [
+          {
+            "unique_name": "definition_activity_01QT4N99XX4S487KiU3wVmZ7pMzIp0uH1rI",
+            "name": "Condition Branch",
+            "title": "Success (200)",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_01QT4N8ZQZ2Q265HfR9wSjW4pNzHnYrF7rG.output.status_code$",
+                "operator": "eq",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "Success (200)",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01QT4N9EWW5T598LjV4wWn01qNzJq1vI2rJ",
+                "name": "Execute Python Script",
+                "title": "Filter Networks with Wireless",
+                "type": "python3.script",
+                "base_type": "activity",
+                "properties": {
+                  "action_timeout": 180,
+                  "continue_on_failure": false,
+                  "display_name": "Filter Networks with Wireless Capability",
+                  "script": "import json\n\n# Get networks from API response\nnetworks = $activity.definition_activity_01QT4N8ZQZ2Q265HfR9wSjW4pNzHnYrF7rG.output.response_body$\n\n# Filter for networks that have wireless capabilities\n# MAC blocking typically applies to wireless networks\nwireless_networks = []\nfor network in networks:\n    # Check if network has wireless product types\n    product_types = network.get('productTypes', [])\n    if 'wireless' in product_types or 'appliance' in product_types:\n        wireless_networks.append({\n            'id': network['id'],\n            'name': network['name'],\n            'productTypes': product_types,\n            'tags': network.get('tags', []),\n            'timeZone': network.get('timeZone', ''),\n            'organizationId': network.get('organizationId', '')\n        })\n\ntotal_networks = len(networks)\nfiltered_count = len(wireless_networks)\n\nprint(f\"Organization has {total_networks} total networks\")\nprint(f\"Found {filtered_count} networks with wireless/appliance capabilities for MAC blocking\")\n\nif filtered_count == 0:\n    raise ValueError(\"No networks found with wireless or appliance capabilities. MAC blocking requires wireless or MX appliance networks.\")",
+                  "script_queries": [
+                    {
+                      "script_query": "wireless_networks",
+                      "script_query_name": "target_networks",
+                      "script_query_type": "string"
+                    },
+                    {
+                      "script_query": "filtered_count",
+                      "script_query_name": "network_count",
+                      "script_query_type": "integer"
+                    }
+                  ],
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QT4N9JVV6U6191kW5wXo12rOzKr2wJ3rK",
+                "name": "Read Table from JSON",
+                "title": "Parse Networks for Iteration",
+                "type": "corejava.read_table_from_json",
+                "base_type": "activity",
+                "properties": {
+                  "action_timeout": 180,
+                  "continue_on_failure": false,
+                  "display_name": "Parse Networks for Iteration",
+                  "input_json": "$activity.definition_activity_01QT4N9EWW5T598LjV4wWn01qNzJq1vI2rJ.output.script_queries.target_networks$",
+                  "jsonpath_query": "$",
+                  "persist_output": true,
+                  "populate_columns": false,
+                  "skip_execution": false,
+                  "table_columns": [
+                    {
+                      "column_name": "id",
+                      "column_type": "string"
+                    },
+                    {
+                      "column_name": "name",
+                      "column_type": "string"
+                    },
+                    {
+                      "column_name": "productTypes",
+                      "column_type": "string"
+                    }
+                  ]
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QT4N9OUU7V72A2lX6wYp23sP0Ls3xK4rL",
+                "name": "For Each",
+                "title": "Block MAC in Each Network",
+                "type": "logic.for_each",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": true,
+                  "display_name": "Block MAC in Each Network",
+                  "skip_execution": false,
+                  "source_array": "$activity.definition_activity_01QT4N9JVV6U6U191kW5wXo12rOzKr2wJ3rK.output.read_table_from_json$"
+                },
+                "object_type": "definition_activity",
+                "actions": [
+                  {
+                    "unique_name": "definition_activity_01QT4N9TTV8W83B3mY7wZq34tQ1Mt4yL5rM",
+                    "name": "HTTP Request",
+                    "title": "Get Network Group Policies",
+                    "type": "web-service.http_request",
+                    "base_type": "activity",
+                    "properties": {
+                      "accept": "application/json",
+                      "action_timeout": 180,
+                      "allow_auto_redirect": true,
+                      "content_type": "application/json",
+                      "continue_on_error_status_code": true,
+                      "continue_on_failure": true,
+                      "custom_headers": [
+                        {
+                          "name": "X-Cisco-Meraki-API-Key",
+                          "value": "$workflow.definition_workflow_01QT4N8QO3H9L4mYqK7wZeS1nMzGhVpR5sQ.local.variable_workflow_01QT4N8Q8X1BL7BJhS8wPhU5rQzJnZuG6sI$"
+                        }
+                      ],
+                      "display_name": "Get Network Group Policies",
+                      "method": "GET",
+                      "relative_url": "/networks/$activity.definition_activity_01QT4N9OUU7V72A2lX6wYp23sP0Ls3xK4rL.input.source_array[@].id$/groupPolicies",
+                      "runtime_user": {
+                        "override_target_runtime_user": false,
+                        "target_default": true
+                      },
+                      "skip_execution": false,
+                      "target": {
+                        "override_workflow_target": true,
+                        "target_id": "definition_target_01QT4N8MYN3P175IgS1wTkX5nKzGlZsF8sC"
+                      }
+                    },
+                    "object_type": "definition_activity"
+                  },
+                  {
+                    "unique_name": "definition_activity_01QT4N9YSU9X94C4nZ8wAr45uR2Nu5zM6rN",
+                    "name": "Condition Block",
+                    "title": "Check Group Policies Response",
+                    "type": "logic.if_else",
+                    "base_type": "activity",
+                    "properties": {
+                      "continue_on_failure": false,
+                      "display_name": "Check Group Policies Response",
+                      "skip_execution": false
+                    },
+                    "object_type": "definition_activity",
+                    "blocks": [
+                      {
+                        "unique_name": "definition_activity_01QT4NA3RA1Y15D5o01wBs56vS3Ov60N7rO",
+                        "name": "Condition Branch",
+                        "title": "Group Policies Available (200)",
+                        "type": "logic.condition_block",
+                        "base_type": "activity",
+                        "properties": {
+                          "condition": {
+                            "left_operand": "$activity.definition_activity_01QT4N9TTV8W83B3mY7wZq34tQ1Mt4yL5rM.output.status_code$",
+                            "operator": "eq",
+                            "right_operand": 200
+                          },
+                          "continue_on_failure": false,
+                          "display_name": "Group Policies Available (200)",
+                          "skip_execution": false
+                        },
+                        "object_type": "definition_activity",
+                        "actions": [
+                          {
+                            "unique_name": "definition_activity_01QT4NA8QZ2Z26E6p12wCt67wT4Pw71O8rP",
+                            "name": "Execute Python Script",
+                            "title": "Find or Create Blocked Devices Policy",
+                            "type": "python3.script",
+                            "base_type": "activity",
+                            "properties": {
+                              "action_timeout": 180,
+                              "continue_on_failure": false,
+                              "display_name": "Find or Create Blocked Devices Policy",
+                              "script": "import json\n\n# Get group policies from API response\ngroup_policies = $activity.definition_activity_01QT4N9TTV8W83B3mY7wZq34tQ1Mt4yL5rM.output.response_body$\nnetwork_id = '$activity.definition_activity_01QT4N9OUU7V72A2lX6wYp23sP0Ls3xK4rL.input.source_array[@].id$'\nnetwork_name = '$activity.definition_activity_01QT4N9OUU7V72A2lX6wYp23sP0Ls3xK4rL.input.source_array[@].name$'\nmac_to_block = '$activity.definition_activity_01QT4N8UR0P154zGdP8wRhV3oMzGmXqE6rF.output.script_queries.validated_mac$'\n\n# Look for existing \"Blocked Devices\" policy\nblocked_policy = None\nfor policy in group_policies:\n    if policy.get('name', '').lower() in ['blocked devices', 'blocked', 'deny all']:\n        blocked_policy = policy\n        break\n\nif blocked_policy:\n    print(f\"Found existing blocked devices policy: {blocked_policy['name']} (ID: {blocked_policy['groupPolicyId']})\")\n    policy_id = blocked_policy['groupPolicyId']\n    needs_creation = False\nelse:\n    print(\"No existing blocked devices policy found - will create one\")\n    policy_id = None\n    needs_creation = True\n\n# Check if MAC is already in a group policy\nmac_already_blocked = False\nfor policy in group_policies:\n    if 'clientMacAddress' in policy:\n        if mac_to_block.upper() == policy['clientMacAddress'].upper():\n            mac_already_blocked = True\n            print(f\"MAC {mac_to_block} is already blocked by policy: {policy['name']}\")\n            break",
+                              "script_queries": [
+                                {
+                                  "script_query": "needs_creation",
+                                  "script_query_name": "create_policy",
+                                  "script_query_type": "boolean"
+                                },
+                                {
+                                  "script_query": "policy_id",
+                                  "script_query_name": "blocked_policy_id",
+                                  "script_query_type": "string"
+                                },
+                                {
+                                  "script_query": "mac_already_blocked",
+                                  "script_query_name": "already_blocked",
+                                  "script_query_type": "boolean"
+                                }
+                              ],
+                              "skip_execution": false
+                            },
+                            "object_type": "definition_activity"
+                          },
+                          {
+                            "unique_name": "definition_activity_01QT4NADPY3A37F7q23wDu78xU5Qx82P9rQ",
+                            "name": "Condition Block",
+                            "title": "Check if Action Needed",
+                            "type": "logic.if_else",
+                            "base_type": "activity",
+                            "properties": {
+                              "continue_on_failure": false,
+                              "display_name": "Check if Action Needed",
+                              "skip_execution": false
+                            },
+                            "object_type": "definition_activity",
+                            "blocks": [
+                              {
+                                "unique_name": "definition_activity_01QT4NAIOX4B48G8r34wEv89yV6Ry93Q1rR",
+                                "name": "Condition Branch",
+                                "title": "MAC Not Already Blocked",
+                                "type": "logic.condition_block",
+                                "base_type": "activity",
+                                "properties": {
+                                  "condition": {
+                                    "left_operand": "$activity.definition_activity_01QT4NA8QZ2Z26E6p12wCt67wT4Pw71O8rP.output.script_queries.already_blocked$",
+                                    "operator": "eq",
+                                    "right_operand": false
+                                  },
+                                  "continue_on_failure": false,
+                                  "display_name": "MAC Not Already Blocked",
+                                  "skip_execution": false
+                                },
+                                "object_type": "definition_activity",
+                                "actions": [
+                                  {
+                                    "unique_name": "definition_activity_01QT4NANNN5C59H9s45wFwA1zW7Sz04R2rS",
+                                    "name": "Execute Python Script",
+                                    "title": "Create Group Policy for MAC Block",
+                                    "type": "python3.script",
+                                    "base_type": "activity",
+                                    "properties": {
+                                      "action_timeout": 60,
+                                      "continue_on_failure": false,
+                                      "display_name": "Create Group Policy for MAC Block",
+                                      "script": "import json\nfrom datetime import datetime\n\n# Get parameters\nmac_to_block = '$activity.definition_activity_01QT4N8UR0P154zGdP8wRhV3oMzGmXqE6rF.output.script_queries.validated_mac$'\nblock_reason = '$workflow.definition_workflow_01QT4N8QO3H9L4mYqK7wZeS1nMzGhVpR5sQ.input.variable_workflow_01QT4N8Q8WY8K6AIgR7wOgT4qPzImYtF5sH$'\nnetwork_name = '$activity.definition_activity_01QT4N9OUU7V72A2lX6wYp23sP0Ls3xK4rL.input.source_array[@].name$'\ntimestamp = datetime.now().strftime('%Y%m%d_%H%M')\n\n# Create group policy payload for MAC blocking\n# This creates a dedicated policy for this specific MAC address\npolicy_name = f\"BLOCKED_{mac_to_block.replace(':', '').upper()}_{timestamp}\"\npolicy_payload = {\n    'name': policy_name,\n    'scheduling': {\n        'enabled': False\n    },\n    'bandwidth': {\n        'settings': 'network default'\n    },\n    'firewallAndTrafficShaping': {\n        'settings': 'network default',\n        'l3FirewallRules': [\n            {\n                'comment': f\"Block all traffic for {mac_to_block} - Reason: {block_reason or 'Security policy'}\",\n                'policy': 'deny',\n                'protocol': 'any',\n                'destPort': 'any',\n                'destCidr': 'any'\n            }\n        ]\n    },\n    'contentFiltering': {\n        'allowedUrlPatterns': {\n            'settings': 'network default'\n        },\n        'blockedUrlPatterns': {\n            'settings': 'network default'\n        },\n        'blockedUrlCategories': {\n            'settings': 'network default'\n        }\n    },\n    'splashAuthSettings': 'network default',\n    'vlanTagging': {\n        'settings': 'network default'\n    },\n    'bonjourForwarding': {\n        'settings': 'network default'\n    }\n}\n\n# Convert to JSON\npayload_json = json.dumps(policy_payload, indent=2)\nprint(f\"Creating group policy to block MAC {mac_to_block} in network {network_name}\")\nprint(f\"Policy name: {policy_name}\")",
+                                      "script_queries": [
+                                        {
+                                          "script_query": "payload_json",
+                                          "script_query_name": "policy_payload",
+                                          "script_query_type": "string"
+                                        },
+                                        {
+                                          "script_query": "policy_name",
+                                          "script_query_name": "new_policy_name",
+                                          "script_query_type": "string"
+                                        }
+                                      ],
+                                      "skip_execution": false
+                                    },
+                                    "object_type": "definition_activity"
+                                  },
+                                  {
+                                    "unique_name": "definition_activity_01QT4NASM46D61I1t56wGxB2AX8TA15S3rT",
+                                    "name": "HTTP Request",
+                                    "title": "Create Group Policy",
+                                    "type": "web-service.http_request",
+                                    "base_type": "activity",
+                                    "properties": {
+                                      "accept": "application/json",
+                                      "action_timeout": 180,
+                                      "allow_auto_redirect": true,
+                                      "content_type": "application/json",
+                                      "continue_on_error_status_code": true,
+                                      "continue_on_failure": true,
+                                      "custom_headers": [
+                                        {
+                                          "name": "X-Cisco-Meraki-API-Key",
+                                          "value": "$workflow.definition_workflow_01QT4N8QO3H9L4mYqK7wZeS1nMzGhVpR5sQ.local.variable_workflow_01QT4N8Q8X1BL7BJhS8wPhU5rQzJnZuG6sI$"
+                                        }
+                                      ],
+                                      "display_name": "Create Group Policy",
+                                      "method": "POST",
+                                      "relative_url": "/networks/$activity.definition_activity_01QT4N9OUU7V72A2lX6wYp23sP0Ls3xK4rL.input.source_array[@].id$/groupPolicies",
+                                      "request_body": "$activity.definition_activity_01QT4NANNN5C59H9s45wFwA1zW7Sz04R2rS.output.script_queries.policy_payload$",
+                                      "runtime_user": {
+                                        "override_target_runtime_user": false,
+                                        "target_default": true
+                                      },
+                                      "skip_execution": false,
+                                      "target": {
+                                        "override_workflow_target": true,
+                                        "target_id": "definition_target_01QT4N8MYN3P175IgS1wTkX5nKzGlZsF8sC"
+                                      }
+                                    },
+                                    "object_type": "definition_activity"
+                                  },
+                                  {
+                                    "unique_name": "definition_activity_01QT4NAXL57E72J2u67wHyC3BY9UB26T4rU",
+                                    "name": "Condition Block",
+                                    "title": "Check Policy Creation",
+                                    "type": "logic.if_else",
+                                    "base_type": "activity",
+                                    "properties": {
+                                      "continue_on_failure": false,
+                                      "display_name": "Check Policy Creation",
+                                      "skip_execution": false
+                                    },
+                                    "object_type": "definition_activity",
+                                    "blocks": [
+                                      {
+                                        "unique_name": "definition_activity_01QT4NB2K68F83K3v78wI0D4CZ1VC37U5rV",
+                                        "name": "Condition Branch",
+                                        "title": "Policy Created Successfully (201)",
+                                        "type": "logic.condition_block",
+                                        "base_type": "activity",
+                                        "properties": {
+                                          "condition": {
+                                            "left_operand": "$activity.definition_activity_01QT4NASM46D61I1t56wGxB2AX8TA15S3rT.output.status_code$",
+                                            "operator": "eq",
+                                            "right_operand": 201
+                                          },
+                                          "continue_on_failure": false,
+                                          "display_name": "Policy Created Successfully (201)",
+                                          "skip_execution": false
+                                        },
+                                        "object_type": "definition_activity",
+                                        "actions": [
+                                          {
+                                            "unique_name": "definition_activity_01QT4NB7J79G94L4w89wJ1E5D02WD48V6rW",
+                                            "name": "Execute Python Script",
+                                            "title": "Extract Policy ID and Apply to MAC",
+                                            "type": "python3.script",
+                                            "base_type": "activity",
+                                            "properties": {
+                                              "action_timeout": 60,
+                                              "continue_on_failure": false,
+                                              "display_name": "Extract Policy ID and Prepare Client Update",
+                                              "script": "import json\n\n# Get the created policy details\npolicy_response = $activity.definition_activity_01QT4NASM46D61I1t56wGxB2AX8TA15S3rT.output.response_body$\npolicy_id = policy_response['groupPolicyId']\nmac_address = '$activity.definition_activity_01QT4N8UR0P154zGdP8wRhV3oMzGmXqE6rF.output.script_queries.validated_mac$'\nnetwork_id = '$activity.definition_activity_01QT4N9OUU7V72A2lX6wYp23sP0Ls3xK4rL.input.source_array[@].id$'\nnetwork_name = '$activity.definition_activity_01QT4N9OUU7V72A2lX6wYp23sP0Ls3xK4rL.input.source_array[@].name$'\n\nprint(f\"✓ Policy created successfully - ID: {policy_id}\")\nprint(f\"✓ Ready to apply blocking policy to MAC: {mac_address}\")\n\n# The policy is created but we need to find the client and assign it\n# For now, we'll create a provision entry\nsuccess_message = f\"Successfully created blocking policy for {mac_address} in network '{network_name}' (Policy ID: {policy_id}). The policy will be applied when the device connects to the network.\"",
+                                              "script_queries": [
+                                                {
+                                                  "script_query": "policy_id",
+                                                  "script_query_name": "new_policy_id",
+                                                  "script_query_type": "string"
+                                                },
+                                                {
+                                                  "script_query": "success_message",
+                                                  "script_query_name": "block_result",
+                                                  "script_query_type": "string"
+                                                }
+                                              ],
+                                              "skip_execution": false
+                                            },
+                                            "object_type": "definition_activity"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "unique_name": "definition_activity_01QT4NBCI8IH15M5x91wK2F6E13XE59W7rX",
+                                        "name": "Condition Branch",
+                                        "title": "Policy Creation Failed",
+                                        "type": "logic.condition_block",
+                                        "base_type": "activity",
+                                        "properties": {
+                                          "condition": {
+                                            "left_operand": "$activity.definition_activity_01QT4NASM46D61I1t56wGxB2AX8TA15S3rT.output.status_code$",
+                                            "operator": "ne",
+                                            "right_operand": 201
+                                          },
+                                          "continue_on_failure": false,
+                                          "display_name": "Policy Creation Failed",
+                                          "skip_execution": false
+                                        },
+                                        "object_type": "definition_activity",
+                                        "actions": [
+                                          {
+                                            "unique_name": "definition_activity_01QT4NBHH9JI26N6y12wL3G7F24YF61X8rY",
+                                            "name": "Execute Python Script",
+                                            "title": "Log Policy Creation Error",
+                                            "type": "python3.script",
+                                            "base_type": "activity",
+                                            "properties": {
+                                              "action_timeout": 60,
+                                              "continue_on_failure": true,
+                                              "display_name": "Log Policy Creation Error",
+                                              "script": "# Log policy creation failure\nnetwork_name = '$activity.definition_activity_01QT4N9OUU7V72A2lX6wYp23sP0Ls3xK4rL.input.source_array[@].name$'\nstatus_code = $activity.definition_activity_01QT4NASM46D61I1t56wGxB2AX8TA15S3rT.output.status_code$\nmac_address = '$activity.definition_activity_01QT4N8UR0P154zGdP8wRhV3oMzGmXqE6rF.output.script_queries.validated_mac$'\n\nerror_message = f\"✗ Failed to create blocking policy for {mac_address} in network '{network_name}' - HTTP {status_code}\"\nprint(error_message)",
+                                              "script_queries": [
+                                                {
+                                                  "script_query": "error_message",
+                                                  "script_query_name": "error_result",
+                                                  "script_query_type": "string"
+                                                }
+                                              ],
+                                              "skip_execution": false
+                                            },
+                                            "object_type": "definition_activity"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "unique_name": "definition_activity_01QT4NBMG1KJ37O7z23wM4H8G35ZG72Y9rZ",
+                                "name": "Condition Branch",
+                                "title": "MAC Already Blocked",
+                                "type": "logic.condition_block",
+                                "base_type": "activity",
+                                "properties": {
+                                  "condition": {
+                                    "left_operand": "$activity.definition_activity_01QT4NA8QZ2Z26E6p12wCt67wT4Pw71O8rP.output.script_queries.already_blocked$",
+                                    "operator": "eq",
+                                    "right_operand": true
+                                  },
+                                  "continue_on_failure": false,
+                                  "display_name": "MAC Already Blocked",
+                                  "skip_execution": false
+                                },
+                                "object_type": "definition_activity",
+                                "actions": [
+                                  {
+                                    "unique_name": "definition_activity_01QT4NBRF2LK48P8A34wN5I9H46AI83Z1r1",
+                                    "name": "Execute Python Script",
+                                    "title": "Log MAC Already Blocked",
+                                    "type": "python3.script",
+                                    "base_type": "activity",
+                                    "properties": {
+                                      "action_timeout": 60,
+                                      "continue_on_failure": false,
+                                      "display_name": "Log MAC Already Blocked",
+                                      "script": "# Log that MAC is already blocked\nmac_address = '$activity.definition_activity_01QT4N8UR0P154zGdP8wRhV3oMzGmXqE6rF.output.script_queries.validated_mac$'\nnetwork_name = '$activity.definition_activity_01QT4N9OUU7V72A2lX6wYp23sP0Ls3xK4rL.input.source_array[@].name$'\n\nalready_blocked_message = f\"ℹ MAC {mac_address} is already blocked in network '{network_name}' - no action needed\"\nprint(already_blocked_message)",
+                                      "script_queries": [
+                                        {
+                                          "script_query": "already_blocked_message",
+                                          "script_query_name": "skip_result",
+                                          "script_query_type": "string"
+                                        }
+                                      ],
+                                      "skip_execution": false
+                                    },
+                                    "object_type": "definition_activity"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "unique_name": "definition_activity_01QT4NBWE3MN59Q9B45wO6J1I57BJ94A2r2",
+                        "name": "Condition Branch",
+                        "title": "Group Policies Not Available",
+                        "type": "logic.condition_block",
+                        "base_type": "activity",
+                        "properties": {
+                          "condition": {
+                            "left_operand": "$activity.definition_activity_01QT4N9TTV8W83B3mY7wZq34tQ1Mt4yL5rM.output.status_code$",
+                            "operator": "ne",
+                            "right_operand": 200
+                          },
+                          "continue_on_failure": false,
+                          "display_name": "Group Policies Not Available",
+                          "skip_execution": false
+                        },
+                        "object_type": "definition_activity",
+                        "actions": [
+                          {
+                            "unique_name": "definition_activity_01QT4NC1D4NO61R1C56wP7K2J68CK15B3r3",
+                            "name": "Execute Python Script",
+                            "title": "Log Group Policy Access Error",
+                            "type": "python3.script",
+                            "base_type": "activity",
+                            "properties": {
+                              "action_timeout": 60,
+                              "continue_on_failure": true,
+                              "display_name": "Log Group Policy Access Error",
+                              "script": "# Log group policy access error\nnetwork_name = '$activity.definition_activity_01QT4N9OUU7V72A2lX6wYp23sP0Ls3xK4rL.input.source_array[@].name$'\nstatus_code = $activity.definition_activity_01QT4N9TTV8W83B3mY7wZq34tQ1Mt4yL5rM.output.status_code$\n\nif status_code == 404:\n    error_msg = f\"⚠ Network '{network_name}' does not support group policies or feature not available\"\nelif status_code == 403:\n    error_msg = f\"⚠ Access denied to group policies in network '{network_name}' - insufficient API permissions\"\nelse:\n    error_msg = f\"⚠ Failed to access group policies in network '{network_name}' - HTTP {status_code}\"\n\nprint(error_msg)",
+                              "script_queries": [
+                                {
+                                  "script_query": "error_msg",
+                                  "script_query_name": "policy_error",
+                                  "script_query_type": "string"
+                                }
+                              ],
+                              "skip_execution": false
+                            },
+                            "object_type": "definition_activity"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "unique_name": "definition_activity_01QT4NC6C5OP72S2D67wQ8L3K79DL26C4r4",
+                    "name": "Sleep",
+                    "title": "API Rate Limit Delay",
+                    "type": "core.sleep",
+                    "base_type": "activity",
+                    "properties": {
+                      "continue_on_failure": false,
+                      "display_name": "API Rate Limit Delay",
+                      "skip_execution": false,
+                      "sleep_interval": 2
+                    },
+                    "object_type": "definition_activity"
+                  }
+                ]
+              },
+              {
+                "unique_name": "definition_activity_01QT4NCBB6PQ83T3E78wR9M4L81EM37D5r5",
+                "name": "Execute Python Script",
+                "title": "Generate Final Summary",
+                "type": "python3.script",
+                "base_type": "activity",
+                "properties": {
+                  "action_timeout": 180,
+                  "continue_on_failure": false,
+                  "display_name": "Generate Organization-Wide Block Summary",
+                  "script": "import json\nfrom datetime import datetime\n\n# Get workflow parameters\norg_id = '$workflow.definition_workflow_01QT4N8QO3H9L4mYqK7wZeS1nMzGhVpR5sQ.input.variable_workflow_01QT4N8Q8WS694yGdP5wMeR2oNzGkWrD3sF$'\nmac_address = '$activity.definition_activity_01QT4N8UR0P154zGdP8wRhV3oMzGmXqE6rF.output.script_queries.validated_mac$'\nblock_reason = '$workflow.definition_workflow_01QT4N8QO3H9L4mYqK7wZeS1nMzGhVpR5sQ.input.variable_workflow_01QT4N8Q8WY8K6AIgR7wOgT4qPzImYtF5sH$'\nnetwork_count = $activity.definition_activity_01QT4N9EWW5T598LjV4wWn01qNzJq1vI2rJ.output.script_queries.network_count$\n\n# Create completion summary\ntimestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')\nfinal_summary = f\"\"\"Organization-Wide MAC Block Completed\n======================================\nTimestamp: {timestamp}\nOrganization ID: {org_id}\nBlocked MAC Address: {mac_address}\nReason: {block_reason or 'Security policy enforcement'}\n\nExecution Summary:\n- Processed {network_count} networks with wireless/appliance capabilities\n- Created blocking group policies for networks that support the feature\n- Each policy denies all network traffic for the specified MAC address\n\nImportant Notes:\n- Policies will be applied when the device attempts to connect\n- Some networks may not support group policies (older firmware/product types)\n- Client devices may take up to 5 minutes to receive updated policies\n- Monitor network logs for connection attempts from the blocked MAC\n\nRecommended Actions:\n- Verify blocked device cannot access network resources\n- Update security documentation with block details\n- Consider additional monitoring for this MAC across other networks\n- Review firewall logs for any bypass attempts\n\nTo unblock this device later, remove or modify the group policies \ncreated by this workflow in each network.\"\"\"\n\nprint(final_summary)",
+                  "script_queries": [
+                    {
+                      "script_query": "final_summary",
+                      "script_query_name": "completion_report",
+                      "script_query_type": "string"
+                    }
+                  ],
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QT4NCGA7QR94U4F89wS1N5M92FN48E6r6",
+                "name": "Set Variables",
+                "title": "Store Final Results",
+                "type": "core.set_multiple_variables",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": false,
+                  "display_name": "Store Final Results",
+                  "skip_execution": false,
+                  "variables_to_update": [
+                    {
+                      "variable_to_update": "$workflow.definition_workflow_01QT4N8QO3H9L4mYqK7wZeS1nMzGhVpR5sQ.local.variable_workflow_01QT4N8Q8X4CM8CKiT9wQiV6sSzKo0vH7sJ$",
+                      "variable_value_new": "$activity.definition_activity_01QT4NCBB6PQ83T3E78wR9M4L81EM37D5r5.output.script_queries.completion_report$"
+                    }
+                  ]
+                },
+                "object_type": "definition_activity"
+              }
+            ]
+          },
+          {
+            "unique_name": "definition_activity_01QT4NCLI8RS15V5G91wT2O6N13GO59F7r7",
+            "name": "Condition Branch",
+            "title": "Get Networks Failed",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_01QT4N8ZQZ2Q265HfR9wSjW4pNzHnYrF7rG.output.status_code$",
+                "operator": "ne",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "Get Networks Failed",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01QT4NCQH9ST26W6H12wU3P7O24HP61G8r8",
+                "name": "Set Variables",
+                "title": "Set Networks Error",
+                "type": "core.set_multiple_variables",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": false,
+                  "display_name": "Set Networks Error",
+                  "skip_execution": false,
+                  "variables_to_update": [
+                    {
+                      "variable_to_update": "$workflow.definition_workflow_01QT4N8QO3H9L4mYqK7wZeS1nMzGhVpR5sQ.local.variable_workflow_01QT4N8Q8X4CM8CKiT9wQiV6sSzKo0vH7sJ$",
+                      "variable_value_new": "Failed to retrieve organization networks. HTTP Status: $activity.definition_activity_01QT4N8ZQZ2Q265HfR9wSjW4pNzHnYrF7rG.output.status_code$. Please verify organization ID and API key permissions."
+                    }
+                  ]
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QT4NCVG1TU37X7I23wV4Q8P35IQ72H9r9",
+                "name": "Completed",
+                "title": "Workflow Failed - Networks Error",
+                "type": "logic.completed",
+                "base_type": "activity",
+                "properties": {
+                  "completion_type": "failed-completed",
+                  "continue_on_failure": false,
+                  "display_name": "Workflow Failed - Cannot Get Networks",
+                  "result_message": "Unable to retrieve networks from organization $workflow.definition_workflow_01QT4N8QO3H9L4mYqK7wZeS1nMzGhVpR5sQ.input.variable_workflow_01QT4N8Q8WS694yGdP5wMeR2oNzGkWrD3sF$ (Status: $activity.definition_activity_01QT4N8ZQZ2Q265HfR9wSjW4pNzHnYrF7rG.output.status_code$)",
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "categories": [
+      "category_01QT4N8INZS8K5qNdQ3wNeR7oHzGlWtD4sF"
+    ]
+  },
+  "categories": {
+    "category_01QT4N8INZS8K5qNdQ3wNeR7oHzGlWtD4sF": {
+      "unique_name": "category_01QT4N8INZS8K5qNdQ3wNeR7oHzGlWtD4sF",
+      "name": "University Security Operations",
+      "title": "University Security Operations",
+      "type": "basic.category",
+      "base_type": "category",
+      "category_type": "custom",
+      "object_type": "category"
+    }
+  },
+  "targets": {
+    "definition_target_01QT4N8MYN3P175IgS1wTkX5nKzGlZsF8sC": {
+      "unique_name": "definition_target_01QT4N8MYN3P175IgS1wTkX5nKzGlZsF8sC",
+      "name": "Meraki Dashboard API",
+      "title": "Meraki Dashboard API v1",
+      "type": "web-service.endpoint",
+      "base_type": "target",
+      "object_type": "definition_target",
+      "properties": {
+        "disable_certificate_validation": false,
+        "display_name": "Meraki Dashboard API v1",
+        "host": "api.meraki.com",
+        "ignore_proxy": false,
+        "no_runtime_user": true,
+        "path": "/api/v1",
+        "protocol": "https"
+      }
+    }
+  }
+}

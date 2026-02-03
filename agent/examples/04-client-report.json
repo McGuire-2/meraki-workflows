@@ -1,0 +1,328 @@
+{
+  "workflow": {
+    "unique_name": "definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ",
+    "name": "generate-client-usage-report",
+    "title": "Generate Client Usage Report",
+    "type": "generic.workflow",
+    "base_type": "workflow",
+    "variables": [
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "input",
+          "name": "Network ID",
+          "type": "datatype.string",
+          "description": "The Meraki network ID to generate the client usage report for",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QU5O9Q9XT695zHfP6wNgS3pOzHlXtE5sG",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.integer",
+        "properties": {
+          "value": 86400,
+          "scope": "input",
+          "name": "Timespan (seconds)",
+          "type": "datatype.integer",
+          "description": "Time range for the report in seconds (default: 86400 = 24 hours, max: 2592000 = 30 days)",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QU5O9Q9X0A16AIgQ7wOhT4qPzImYuF6sH",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "all",
+          "scope": "input",
+          "name": "Report Type",
+          "type": "datatype.string",
+          "description": "Type of report: 'all', 'high-usage', 'wireless-only', 'wired-only'",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QU5O9Q9X3B27BJhR8wPiU5rQzJnZvG7sI",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.integer",
+        "properties": {
+          "value": 100,
+          "scope": "input",
+          "name": "High Usage Threshold (MB)",
+          "type": "datatype.integer",
+          "description": "Threshold in MB for high usage clients (default: 100 MB)",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QU5O9Q9X6C38CKiS9wQjV6sSzKo0wH8sJ",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.secure_string",
+        "properties": {
+          "value": "*****",
+          "scope": "local",
+          "name": "Meraki API Key",
+          "type": "datatype.secure_string",
+          "description": "Meraki Dashboard API Key with network read permissions",
+          "is_required": true,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QU5O9Q9X9D49DLjT1wRkW7tTzLp1xI9sK",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "local",
+          "name": "Report Data",
+          "type": "datatype.string",
+          "description": "Generated client usage report in formatted text",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QU5O9Q9XCE51EMkU2wSlX8uUzMq2yJ1sL",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "value": "",
+          "scope": "local",
+          "name": "Report CSV",
+          "type": "datatype.string",
+          "description": "Generated client usage report in CSV format",
+          "is_required": false,
+          "is_invisible": false
+        },
+        "unique_name": "variable_workflow_01QU5O9Q9XFF62FNlV3wTmY9vVzNr3zK2sM",
+        "object_type": "variable_workflow"
+      }
+    ],
+    "properties": {
+      "atomic": {
+        "is_atomic": false
+      },
+      "delete_workflow_instance": false,
+      "description": "This workflow generates a comprehensive client usage report for a Meraki network. It retrieves client data over a specified timespan and formats it into a readable report with usage statistics, device types, and connection information. Useful for capacity planning, troubleshooting, and network utilization analysis.",
+      "display_name": "Generate Client Usage Report",
+      "runtime_user": {
+        "override_target_runtime_user": false,
+        "specify_on_workflow_start": false,
+        "target_default": true
+      },
+      "target": {
+        "execute_on_target_group": false,
+        "execute_on_workflow_target": false,
+        "no_target": true,
+        "specify_on_workflow_start": false
+      }
+    },
+    "object_type": "definition_workflow",
+    "actions": [
+      {
+        "unique_name": "definition_activity_01QU5O9UER3R376JhT3wUmY7pMzHoZuH9rI",
+        "name": "Execute Python Script",
+        "title": "Validate Input Parameters",
+        "type": "python3.script",
+        "base_type": "activity",
+        "properties": {
+          "action_timeout": 60,
+          "continue_on_failure": false,
+          "display_name": "Validate Input Parameters",
+          "script": "# Validate input parameters\nnetwork_id = '$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9XT695zHfP6wNgS3pOzHlXtE5sG$'\ntimespan = $workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9X0A16AIgQ7wOhT4qPzImYuF6sH$\nreport_type = '$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9X3B27BJhR8wPiU5rQzJnZvG7sI$'\nusage_threshold = $workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9X6C38CKiS9wQjV6sSzKo0wH8sJ$\n\n# Validate network ID format\nif not network_id or not network_id.startswith('N_'):\n    raise ValueError(f\"Invalid network ID format: {network_id}. Expected format: N_xxxxxxxxxxxxxxxxxx\")\n\n# Validate timespan (max 30 days = 2592000 seconds)\nif timespan < 3600:  # Minimum 1 hour\n    raise ValueError(f\"Timespan too short: {timespan} seconds. Minimum is 3600 seconds (1 hour)\")\nif timespan > 2592000:  # Maximum 30 days\n    raise ValueError(f\"Timespan too long: {timespan} seconds. Maximum is 2592000 seconds (30 days)\")\n\n# Validate report type\nvalid_types = ['all', 'high-usage', 'wireless-only', 'wired-only']\nif report_type not in valid_types:\n    raise ValueError(f\"Invalid report type: {report_type}. Valid options: {', '.join(valid_types)}\")\n\n# Convert timespan to human readable\nif timespan >= 86400:\n    timespan_str = f\"{timespan // 86400} day(s)\"\nelif timespan >= 3600:\n    timespan_str = f\"{timespan // 3600} hour(s)\"\nelse:\n    timespan_str = f\"{timespan // 60} minute(s)\"\n\n# Convert threshold to bytes for comparison\nthreshold_bytes = usage_threshold * 1024 * 1024\n\nprint(f\"Report parameters validated:\")\nprint(f\"- Network ID: {network_id}\")\nprint(f\"- Timespan: {timespan_str} ({timespan} seconds)\")\nprint(f\"- Report Type: {report_type}\")\nprint(f\"- Usage Threshold: {usage_threshold} MB ({threshold_bytes:,} bytes)\")",
+          "script_queries": [
+            {
+              "script_query": "timespan_str",
+              "script_query_name": "timespan_display",
+              "script_query_type": "string"
+            },
+            {
+              "script_query": "threshold_bytes",
+              "script_query_name": "threshold_bytes",
+              "script_query_type": "integer"
+            }
+          ],
+          "skip_execution": false
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_01QU5O9ZDR4S487KiU4wVn02qNzJq2wJ3rK",
+        "name": "HTTP Request",
+        "title": "Get Network Clients",
+        "type": "web-service.http_request",
+        "base_type": "activity",
+        "properties": {
+          "accept": "application/json",
+          "action_timeout": 300,
+          "allow_auto_redirect": true,
+          "content_type": "application/json",
+          "continue_on_error_status_code": false,
+          "continue_on_failure": false,
+          "custom_headers": [
+            {
+              "name": "X-Cisco-Meraki-API-Key",
+              "value": "$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.local.variable_workflow_01QU5O9Q9X9D49DLjT1wRkW7tTzLp1xI9sK$"
+            }
+          ],
+          "display_name": "Get Network Clients",
+          "method": "GET",
+          "relative_url": "/networks/$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9XT695zHfP6wNgS3pOzHlXtE5sG$/clients?timespan=$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9X0A16AIgQ7wOhT4qPzImYuF6sH$&perPage=1000",
+          "runtime_user": {
+            "override_target_runtime_user": false,
+            "target_default": true
+          },
+          "skip_execution": false,
+          "target": {
+            "override_workflow_target": true,
+            "target_id": "definition_target_01QU5O9MZN4Q186JhT1wUlZ6oLzHpAvI1sD"
+          }
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_01QU5OA4CS5T598LjV5wWo13rOzKr3xK4rL",
+        "name": "Condition Block",
+        "title": "Check Clients Response",
+        "type": "logic.if_else",
+        "base_type": "activity",
+        "properties": {
+          "continue_on_failure": false,
+          "display_name": "Check Clients Response",
+          "skip_execution": false
+        },
+        "object_type": "definition_activity",
+        "blocks": [
+          {
+            "unique_name": "definition_activity_01QU5OA9BT6U61A2lX6wXp24sP0Ls4yM5rM",
+            "name": "Condition Branch",
+            "title": "Success (200)",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "condition": {
+                "left_operand": "$activity.definition_activity_01QU5O9ZDR4S487KiU4wVn02qNzJq2wJ3rK.output.status_code$",
+                "operator": "eq",
+                "right_operand": 200
+              },
+              "continue_on_failure": false,
+              "display_name": "Success (200)",
+              "skip_execution": false
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01QU5OAEAU7V72B3mY7wYq35tQ1Mt5zN6rN",
+                "name": "Execute Python Script",
+                "title": "Process Client Data and Generate Report",
+                "type": "python3.script",
+                "base_type": "activity",
+                "properties": {
+                  "action_timeout": 300,
+                  "continue_on_failure": false,
+                  "display_name": "Process Client Data and Generate Report",
+                  "script": "import json\nfrom datetime import datetime, timedelta\n\n# Get client data and parameters\nclients = $activity.definition_activity_01QU5O9ZDR4S487KiU4wVn02qNzJq2wJ3rK.output.response_body$\nnetwork_id = '$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9XT695zHfP6wNgS3pOzHlXtE5sG$'\ntimespan = $workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9X0A16AIgQ7wOhT4qPzImYuF6sH$\nreport_type = '$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9X3B27BJhR8wPiU5rQzJnZvG7sI$'\nthreshold_bytes = $activity.definition_activity_01QU5O9UER3R376JhT3wUmY7pMzHoZuH9rI.output.script_queries.threshold_bytes$\nusage_threshold_mb = $workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9X6C38CKiS9wQjV6sSzKo0wH8sJ$\ntimespan_display = '$activity.definition_activity_01QU5O9UER3R376JhT3wUmY7pMzHoZuH9rI.output.script_queries.timespan_display$'\n\n# Helper function to format bytes\ndef format_bytes(bytes_val):\n    if bytes_val >= 1024**3:  # GB\n        return f\"{bytes_val / (1024**3):.2f} GB\"\n    elif bytes_val >= 1024**2:  # MB\n        return f\"{bytes_val / (1024**2):.2f} MB\"\n    elif bytes_val >= 1024:  # KB\n        return f\"{bytes_val / 1024:.2f} KB\"\n    else:\n        return f\"{bytes_val} B\"\n\n# Process client data\nprocessed_clients = []\ntotal_usage_sent = 0\ntotal_usage_recv = 0\nwireless_count = 0\nwired_count = 0\nhigh_usage_count = 0\n\nfor client in clients:\n    # Extract client information\n    client_info = {\n        'id': client.get('id', 'Unknown'),\n        'mac': client.get('mac', 'Unknown'),\n        'description': client.get('description', ''),\n        'ip': client.get('ip', 'Unknown'),\n        'ip6': client.get('ip6', ''),\n        'user': client.get('user', ''),\n        'firstSeen': client.get('firstSeen', ''),\n        'lastSeen': client.get('lastSeen', ''),\n        'manufacturer': client.get('manufacturer', 'Unknown'),\n        'os': client.get('os', ''),\n        'device_type': client.get('deviceTypePrediction', ''),\n        'recent_device_name': client.get('recentDeviceName', ''),\n        'recent_device_mac': client.get('recentDeviceMac', ''),\n        'ssid': client.get('ssid', ''),\n        'vlan': client.get('vlan', ''),\n        'switchport': client.get('switchport', ''),\n        'status': client.get('status', 'Unknown'),\n        'usage_sent': client.get('usage', {}).get('sent', 0),\n        'usage_recv': client.get('usage', {}).get('recv', 0),\n        'usage_total': client.get('usage', {}).get('sent', 0) + client.get('usage', {}).get('recv', 0)\n    }\n    \n    # Determine connection type\n    if client_info['ssid']:\n        client_info['connection_type'] = 'Wireless'\n        wireless_count += 1\n    elif client_info['switchport']:\n        client_info['connection_type'] = 'Wired'\n        wired_count += 1\n    else:\n        client_info['connection_type'] = 'Unknown'\n    \n    # Check if high usage\n    if client_info['usage_total'] >= threshold_bytes:\n        high_usage_count += 1\n        client_info['high_usage'] = True\n    else:\n        client_info['high_usage'] = False\n    \n    # Apply filtering based on report type\n    include_client = True\n    if report_type == 'wireless-only' and client_info['connection_type'] != 'Wireless':\n        include_client = False\n    elif report_type == 'wired-only' and client_info['connection_type'] != 'Wired':\n        include_client = False\n    elif report_type == 'high-usage' and not client_info['high_usage']:\n        include_client = False\n    \n    if include_client:\n        processed_clients.append(client_info)\n    \n    # Add to totals regardless of filtering\n    total_usage_sent += client_info['usage_sent']\n    total_usage_recv += client_info['usage_recv']\n\n# Sort clients by total usage (descending)\nprocessed_clients.sort(key=lambda x: x['usage_total'], reverse=True)\n\n# Generate statistics\ntotal_clients = len(clients)\nfiltered_clients = len(processed_clients)\ntotal_usage = total_usage_sent + total_usage_recv\navg_usage_per_client = total_usage / total_clients if total_clients > 0 else 0\n\nprint(f\"Processed {total_clients} clients, filtered to {filtered_clients} for report\")\nprint(f\"Total network usage: {format_bytes(total_usage)}\")",
+                  "script_queries": [
+                    {
+                      "script_query": "processed_clients",
+                      "script_query_name": "client_data",
+                      "script_query_type": "string"
+                    },
+                    {
+                      "script_query": "total_clients",
+                      "script_query_name": "total_count",
+                      "script_query_type": "integer"
+                    },
+                    {
+                      "script_query": "filtered_clients",
+                      "script_query_name": "filtered_count",
+                      "script_query_type": "integer"
+                    },
+                    {
+                      "script_query": "total_usage",
+                      "script_query_name": "total_usage_bytes",
+                      "script_query_type": "integer"
+                    },
+                    {
+                      "script_query": "wireless_count",
+                      "script_query_name": "wireless_clients",
+                      "script_query_type": "integer"
+                    },
+                    {
+                      "script_query": "wired_count",
+                      "script_query_name": "wired_clients",
+                      "script_query_type": "integer"
+                    },
+                    {
+                      "script_query": "high_usage_count",
+                      "script_query_name": "high_usage_clients",
+                      "script_query_type": "integer"
+                    }
+                  ],
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QU5OAJD19W83C4nZ8wZr46uR2Nu6AN7rO",
+                "name": "Execute Python Script",
+                "title": "Generate Formatted Report",
+                "type": "python3.script",
+                "base_type": "activity",
+                "properties": {
+                  "action_timeout": 180,
+                  "continue_on_failure": false,
+                  "display_name": "Generate Formatted Report",
+                  "script": "import json\nfrom datetime import datetime\n\n# Get data from previous step\nclients_data = $activity.definition_activity_01QU5OAEAU7V72B3mY7wYq35tQ1Mt5zN6rN.output.script_queries.client_data$\ntotal_count = $activity.definition_activity_01QU5OAEAU7V72B3mY7wYq35tQ1Mt5zN6rN.output.script_queries.total_count$\nfiltered_count = $activity.definition_activity_01QU5OAEAU7V72B3mY7wYq35tQ1Mt5zN6rN.output.script_queries.filtered_count$\ntotal_usage = $activity.definition_activity_01QU5OAEAU7V72B3mY7wYq35tQ1Mt5zN6rN.output.script_queries.total_usage_bytes$\nwireless_count = $activity.definition_activity_01QU5OAEAU7V72B3mY7wYq35tQ1Mt5zN6rN.output.script_queries.wireless_clients$\nwired_count = $activity.definition_activity_01QU5OAEAU7V72B3mY7wYq35tQ1Mt5zN6rN.output.script_queries.wired_clients$\nhigh_usage_count = $activity.definition_activity_01QU5OAEAU7V72B3mY7wYq35tQ1Mt5zN6rN.output.script_queries.high_usage_clients$\n\n# Get parameters\nnetwork_id = '$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9XT695zHfP6wNgS3pOzHlXtE5sG$'\ntimespan_display = '$activity.definition_activity_01QU5O9UER3R376JhT3wUmY7pMzHoZuH9rI.output.script_queries.timespan_display$'\nreport_type = '$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9X3B27BJhR8wPiU5rQzJnZvG7sI$'\nusage_threshold_mb = $workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9X6C38CKiS9wQjV6sSzKo0wH8sJ$\n\n# Helper function to format bytes\ndef format_bytes(bytes_val):\n    if bytes_val >= 1024**3:  # GB\n        return f\"{bytes_val / (1024**3):.2f} GB\"\n    elif bytes_val >= 1024**2:  # MB\n        return f\"{bytes_val / (1024**2):.2f} MB\"\n    elif bytes_val >= 1024:  # KB\n        return f\"{bytes_val / 1024:.2f} KB\"\n    else:\n        return f\"{bytes_val} B\"\n\n# Parse clients data\nclients = json.loads(clients_data) if isinstance(clients_data, str) else clients_data\n\n# Generate report header\ntimestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')\nreport_header = f\"\"\"CLIENT USAGE REPORT\n===================\nGenerated: {timestamp}\nNetwork ID: {network_id}\nTime Period: {timespan_display}\nReport Type: {report_type}\nHigh Usage Threshold: {usage_threshold_mb} MB\n\nSUMMARY STATISTICS\n------------------\nTotal Clients Found: {total_count}\nClients in Report: {filtered_count}\nWireless Clients: {wireless_count}\nWired Clients: {wired_count}\nHigh Usage Clients: {high_usage_count}\nTotal Network Usage: {format_bytes(total_usage)}\nAverage Usage per Client: {format_bytes(total_usage / total_count) if total_count > 0 else '0 B'}\n\nTOP CLIENTS BY USAGE\n====================\"\"\"\n\n# Generate detailed client list\nclient_details = []\nfor i, client in enumerate(clients[:50], 1):  # Limit to top 50 clients\n    # Format client entry\n    device_name = client['description'] or client['user'] or client['recent_device_name'] or 'Unknown Device'\n    connection_info = client['ssid'] if client['ssid'] else f\"Port {client['switchport']}\" if client['switchport'] else 'Unknown'\n    \n    client_entry = f\"\"\"\\n{i:2d}. {device_name}\n    MAC: {client['mac']}\n    IP: {client['ip']}\n    Manufacturer: {client['manufacturer']}\n    OS: {client['os'] or 'Unknown'}\n    Connection: {client['connection_type']} ({connection_info})\n    Usage: {format_bytes(client['usage_total'])} (↑{format_bytes(client['usage_sent'])} ↓{format_bytes(client['usage_recv'])})\n    VLAN: {client['vlan'] or 'Default'}\n    Last Seen: {client['lastSeen'][:19] if client['lastSeen'] else 'Unknown'}\"\"\"\n    \n    client_details.append(client_entry)\n\n# Combine report sections\nfull_report = report_header + '\\n' + '\\n'.join(client_details)\n\n# Add footer if there are more clients\nif len(clients) > 50:\n    full_report += f\"\\n\\n... and {len(clients) - 50} more clients\\n\"\n\nfull_report += f\"\\n\\nREPORT END\\nGenerated by Meraki Workflows at {timestamp}\\n\"\n\nprint(f\"Generated report with {min(len(clients), 50)} detailed client entries\")",
+                  "script_queries": [
+                    {
+                      "script_query": "full_report",
+                      "script_query_name": "formatted_report",
+                      "script_query_type": "string"
+                    }
+                  ],
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QU5OAOAW8X94D5o01wAs57vS3Ov7BO8rP",
+                "name": "Execute Python Script",
+                "title": "Generate CSV Report",
+                "type": "python3.script",
+                "base_type": "activity",
+                "properties": {
+                  "action_timeout": 180,
+                  "continue_on_failure": false,
+                  "display_name": "Generate CSV Report",
+                  "script": "import json\nimport csv\nfrom io import StringIO\nfrom datetime import datetime\n\n# Get clients data\nclients_data = $activity.definition_activity_01QU5OAEAU7V72B3mY7wYq35tQ1Mt5zN6rN.output.script_queries.client_data$\nclients = json.loads(clients_data) if isinstance(clients_data, str) else clients_data\n\n# Create CSV content\ncsv_buffer = StringIO()\nwriter = csv.writer(csv_buffer)\n\n# Write CSV headers\nheaders = [\n    'Rank', 'Device Name', 'MAC Address', 'IP Address', 'Manufacturer', \n    'OS', 'Connection Type', 'SSID/Port', 'Total Usage (MB)', \n    'Sent (MB)', 'Received (MB)', 'VLAN', 'Device Type', \n    'First Seen', 'Last Seen', 'High Usage'\n]\nwriter.writerow(headers)\n\n# Write client data\nfor i, client in enumerate(clients, 1):\n    device_name = client['description'] or client['user'] or client['recent_device_name'] or 'Unknown Device'\n    connection_info = client['ssid'] if client['ssid'] else f\"Port {client['switchport']}\" if client['switchport'] else 'Unknown'\n    \n    # Convert usage to MB for easier reading\n    total_mb = round(client['usage_total'] / (1024 * 1024), 2)\n    sent_mb = round(client['usage_sent'] / (1024 * 1024), 2)\n    recv_mb = round(client['usage_recv'] / (1024 * 1024), 2)\n    \n    row = [\n        i,\n        device_name,\n        client['mac'],\n        client['ip'],\n        client['manufacturer'],\n        client['os'] or 'Unknown',\n        client['connection_type'],\n        connection_info,\n        total_mb,\n        sent_mb,\n        recv_mb,\n        client['vlan'] or 'Default',\n        client['device_type'] or 'Unknown',\n        client['firstSeen'][:19] if client['firstSeen'] else '',\n        client['lastSeen'][:19] if client['lastSeen'] else '',\n        'Yes' if client['high_usage'] else 'No'\n    ]\n    writer.writerow(row)\n\n# Get CSV content\ncsv_content = csv_buffer.getvalue()\ncsv_buffer.close()\n\nprint(f\"Generated CSV report with {len(clients)} client records\")",
+                  "script_queries": [
+                    {
+                      "script_query": "csv_content",
+                      "script_query_name": "csv_report",
+                      "script_query_type": "string"
+                    }
+                  ],
+                  "skip_execution": false
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01QU5OATZU9Y15E6p12wBt68wT4Px8CP9rQ",
+                "name": "Set Variables",
+                "title": "Store Report Results",
+                "type": "core.set_multiple_variables",
+                "base_type": "activity",
+                "properties": {
+                  "continue_on_failure": false,
+                  "display_name": "Store Report Results",
+                  "skip_execution": false,
+                  "variables_to_update": [
+                    {\n      \"variable_to_update\": \"$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.local.variable_workflow_01QU5O9Q9XCE51EMkU2wSlX8uUzMq2yJ1sL$\",\n      \"variable_value_new\": \"$activity.definition_activity_01QU5OAJD19W83C4nZ8wZr46uR2Nu6AN7rO.output.script_queries.formatted_report$\"\n    },\n    {\n      \"variable_to_update\": \"$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.local.variable_workflow_01QU5O9Q9XFF62FNlV3wTmY9vVzNr3zK2sM$\",\n      \"variable_value_new\": \"$activity.definition_activity_01QU5OAOAW8X94D5o01wAs57vS3Ov7BO8rP.output.script_queries.csv_report$\"\n    }\n                  ]\n                },\n                \"object_type\": \"definition_activity\"\n              }\n            ]\n          },\n          {\n            \"unique_name\": \"definition_activity_01QU5OAYY11Z26F7q23wCu79xU5Qx9DQ1rR\",\n            \"name\": \"Condition Branch\",\n            \"title\": \"Get Clients Failed\",\n            \"type\": \"logic.condition_block\",\n            \"base_type\": \"activity\",\n            \"properties\": {\n              \"condition\": {\n                \"left_operand\": \"$activity.definition_activity_01QU5O9ZDR4S487KiU4wVn02qNzJq2wJ3rK.output.status_code$\",\n                \"operator\": \"ne\",\n                \"right_operand\": 200\n              },\n              \"continue_on_failure\": false,\n              \"display_name\": \"Get Clients Failed\",\n              \"skip_execution\": false\n            },\n            \"object_type\": \"definition_activity\",\n            \"actions\": [\n              {\n                \"unique_name\": \"definition_activity_01QU5OB3X22A37G8r34wDv81yV6Ry1ER2rS\",\n                \"name\": \"Execute Python Script\",\n                \"title\": \"Generate Error Report\",\n                \"type\": \"python3.script\",\n                \"base_type\": \"activity\",\n                \"properties\": {\n                  \"action_timeout\": 60,\n                  \"continue_on_failure\": false,\n                  \"display_name\": \"Generate Error Report\",\n                  \"script\": \"import json\\nfrom datetime import datetime\\n\\n# Get error details\\nstatus_code = $activity.definition_activity_01QU5O9ZDR4S487KiU4wVn02qNzJq2wJ3rK.output.status_code$\\nerror_response = '$activity.definition_activity_01QU5O9ZDR4S487KiU4wVn02qNzJq2wJ3rK.output.response_body$'\\nnetwork_id = '$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9XT695zHfP6wNgS3pOzHlXtE5sG$'\\ntimespan = $workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9X0A16AIgQ7wOhT4qPzImYuF6sH$\\n\\n# Determine error category\\nerror_category = \\\"Unknown Error\\\"\\nif status_code == 400:\\n    error_category = \\\"Bad Request - Invalid parameters (check timespan limits)\\\"\\nelif status_code == 401:\\n    error_category = \\\"Unauthorized - API key permissions insufficient\\\"\\nelif status_code == 403:\\n    error_category = \\\"Forbidden - Access denied to network resource\\\"\\nelif status_code == 404:\\n    error_category = \\\"Not Found - Network does not exist or no access\\\"\\nelif status_code == 429:\\n    error_category = \\\"Rate Limited - Too many requests\\\"\\n\\n# Generate error report\\ntimestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')\\nerror_report = f\\\"\\\"\\\"CLIENT USAGE REPORT - ERROR\\n=============================\\nTimestamp: {timestamp}\\nNetwork ID: {network_id}\\nTimespan: {timespan} seconds\\nHTTP Status: {status_code}\\nError Category: {error_category}\\n\\nAPI Response:\\n{error_response}\\n\\nTroubleshooting:\\n- Verify network ID is correct and accessible\\n- Check timespan is within limits (1 hour to 30 days)\\n- Ensure API key has network read permissions\\n- Verify network exists and contains client data\\n- Check if timespan exceeds data retention period\\n\\nCommon Issues:\\n- Timespan > 2592000 seconds (30 days): Use shorter period\\n- New networks: May not have historical client data\\n- API rate limiting: Wait and retry the request\\\"\\\"\\\"\\n\\nprint(error_report)\",\n                  \"script_queries\": [\n                    {\n                      \"script_query\": \"error_report\",\n                      \"script_query_name\": \"error_details\",\n                      \"script_query_type\": \"string\"\n                    }\n                  ],\n                  \"skip_execution\": false\n                },\n                \"object_type\": \"definition_activity\"\n              },\n              {\n                \"unique_name\": \"definition_activity_01QU5OB8W33B48H9s45wEw12zW7Sz2FS3rT\",\n                \"name\": \"Set Variables\",\n                \"title\": \"Store Error Results\",\n                \"type\": \"core.set_multiple_variables\",\n                \"base_type\": \"activity\",\n                \"properties\": {\n                  \"continue_on_failure\": false,\n                  \"display_name\": \"Store Error Results\",\n                  \"skip_execution\": false,\n                  \"variables_to_update\": [\n                    {\n                      \"variable_to_update\": \"$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.local.variable_workflow_01QU5O9Q9XCE51EMkU2wSlX8uUzMq2yJ1sL$\",\n                      \"variable_value_new\": \"$activity.definition_activity_01QU5OB3X22A37G8r34wDv81yV6Ry1ER2rS.output.script_queries.error_details$\"\n                    },\n                    {\n                      \"variable_to_update\": \"$workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.local.variable_workflow_01QU5O9Q9XFF62FNlV3wTmY9vVzNr3zK2sM$\",\n                      \"variable_value_new\": \"Error: Unable to generate CSV report due to API failure\"\n                    }\n                  ]\n                },\n                \"object_type\": \"definition_activity\"\n              },\n              {\n                \"unique_name\": \"definition_activity_01QU5OBDV44C59I1t56wFxC3BY9UB3GT4rU\",\n                \"name\": \"Completed\",\n                \"title\": \"Workflow Failed - API Error\",\n                \"type\": \"logic.completed\",\n                \"base_type\": \"activity\",\n                \"properties\": {\n                  \"completion_type\": \"failed-completed\",\n                  \"continue_on_failure\": false,\n                  \"display_name\": \"Workflow Failed - Client Data Retrieval Error\",\n                  \"result_message\": \"Failed to retrieve client data from network $workflow.definition_workflow_01QU5O9QP4I1M5nZrM8wAfT2oNzGhWqS6sQ.input.variable_workflow_01QU5O9Q9XT695zHfP6wNgS3pOzHlXtE5sG$ (Status: $activity.definition_activity_01QU5O9ZDR4S487KiU4wVn02qNzJq2wJ3rK.output.status_code$)\",\n                  \"skip_execution\": false\n                },\n                \"object_type\": \"definition_activity\"\n              }\n            ]\n          }\n        ]\n      }\n    ],\n    \"categories\": [\n      \"category_01QU5O9JOZA9L4rYoR1wTlY6nKzGmZtG2sE\"\n    ]\n  },\n  \"categories\": {\n    \"category_01QU5O9JOZA9L4rYoR1wTlY6nKzGmZtG2sE\": {\n      \"unique_name\": \"category_01QU5O9JOZA9L4rYoR1wTlY6nKzGmZtG2sE\",\n      \"name\": \"University Network Monitoring\",\n      \"title\": \"University Network Monitoring\",\n      \"type\": \"basic.category\",\n      \"base_type\": \"category\",\n      \"category_type\": \"custom\",\n      \"object_type\": \"category\"\n    }\n  },\n  \"targets\": {\n    \"definition_target_01QU5O9MZN4Q186JhT1wUlZ6oLzHpAvI1sD\": {\n      \"unique_name\": \"definition_target_01QU5O9MZN4Q186JhT1wUlZ6oLzHpAvI1sD\",\n      \"name\": \"Meraki Dashboard API\",\n      \"title\": \"Meraki Dashboard API v1\",\n      \"type\": \"web-service.endpoint\",\n      \"base_type\": \"target\",\n      \"object_type\": \"definition_target\",\n      \"properties\": {\n        \"disable_certificate_validation\": false,\n        \"display_name\": \"Meraki Dashboard API v1\",\n        \"host\": \"api.meraki.com\",\n        \"ignore_proxy\": false,\n        \"no_runtime_user\": true,\n        \"path\": \"/api/v1\",\n        \"protocol\": \"https\"\n      }\n    }\n  }\n}

@@ -1,0 +1,463 @@
+{
+  "workflow": {
+    "unique_name": "definition_workflow_01RB4T8MN3F7K2kZpH9wXcq1L",
+    "name": "reboot-devices-by-tag",
+    "title": "Reboot Building Devices with Tag Filter",
+    "type": "generic.workflow",
+    "base_type": "workflow",
+    "variables": [
+      {
+        "schema_id": "datatype.secure_string",
+        "properties": {
+          "scope": "local",
+          "name": "Meraki API Key",
+          "description": "Your Meraki Dashboard API key",
+          "type": "datatype.secure_string",
+          "is_required": true
+        },
+        "unique_name": "variable_workflow_01RB4T8M8VZ9J4pLmY2vFsG7k",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "scope": "input",
+          "name": "Network ID",
+          "description": "The Meraki network ID for the building",
+          "type": "datatype.string",
+          "is_required": true
+        },
+        "unique_name": "variable_workflow_01RB4T8M9WQ472xFbN5wKdP9m",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "scope": "input",
+          "name": "Device Tag",
+          "description": "Optional tag to filter devices (leave blank for all devices)",
+          "type": "datatype.string",
+          "is_required": false,
+          "value": ""
+        },
+        "unique_name": "variable_workflow_01RB4T8MAWZ5K3qRnH6xLcS8j",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.integer",
+        "properties": {
+          "scope": "output",
+          "name": "Devices Rebooted",
+          "description": "Total number of devices targeted for reboot",
+          "type": "datatype.integer",
+          "is_required": false,
+          "value": 0
+        },
+        "unique_name": "variable_workflow_01RB4T8MBXR6L4rSmJ7yMdT9k",
+        "object_type": "variable_workflow"
+      },
+      {
+        "schema_id": "datatype.string",
+        "properties": {
+          "scope": "output",
+          "name": "Reboot Summary",
+          "description": "Summary of reboot results for each device",
+          "type": "datatype.string",
+          "is_required": false,
+          "value": ""
+        },
+        "unique_name": "variable_workflow_01RB4T8MCYS7M5sToK8zNeU0l",
+        "object_type": "variable_workflow"
+      }
+    ],
+    "properties": {
+      "atomic": {
+        "is_atomic": false
+      },
+      "delete_workflow_instance": false,
+      "display_name": "Reboot Building Devices with Tag Filter",
+      "runtime_user": {
+        "target_default": true
+      },
+      "target": {
+        "target_type": "web-service.endpoint",
+        "target_id": "definition_target_01RB4T8FNZQ7K4pLnY3wMeR6j",
+        "execute_on_workflow_target": true
+      }
+    },
+    "object_type": "definition_workflow",
+    "actions": [
+      {
+        "unique_name": "definition_activity_01RB4T8Q7R8N42vZxK3tMhF6n",
+        "name": "HTTP Request",
+        "title": "Get Network Devices",
+        "type": "web-service.http_request",
+        "base_type": "activity",
+        "properties": {
+          "accept": "application/json",
+          "action_timeout": 180,
+          "content_type": "application/json",
+          "continue_on_error_status_code": true,
+          "custom_headers": [
+            {
+              "name": "X-Cisco-Meraki-API-Key",
+              "value": "$workflow.definition_workflow_01RB4T8MN3F7K2kZpH9wXcq1L.local.variable_workflow_01RB4T8M8VZ9J4pLmY2vFsG7k$"
+            }
+          ],
+          "display_name": "Get Network Devices",
+          "method": "GET",
+          "relative_url": "/networks/$workflow.definition_workflow_01RB4T8MN3F7K2kZpH9wXcq1L.input.variable_workflow_01RB4T8M9WQ472xFbN5wKdP9m$/devices",
+          "runtime_user": {
+            "target_default": true
+          },
+          "target": {
+            "override_workflow_target": false,
+            "use_workflow_target": true
+          }
+        },
+        "object_type": "definition_activity"
+      },
+      {
+        "unique_name": "definition_activity_01RB4T8R8S9P53wAyL4uNiG7p",
+        "name": "Condition Block",
+        "title": "Check Device List Response",
+        "type": "logic.if_else",
+        "base_type": "activity",
+        "properties": {
+          "display_name": "Check Device List Response"
+        },
+        "object_type": "definition_activity",
+        "blocks": [
+          {
+            "unique_name": "definition_activity_01RB4T8S9T0Q64xBzM5vOjH8q",
+            "name": "Condition Branch",
+            "title": "Success (200)",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "display_name": "Success (200)",
+              "condition": {
+                "left_operand": "$activity.definition_activity_01RB4T8Q7R8N42vZxK3tMhF6n.output.status_code$",
+                "operator": "eq",
+                "right_operand": 200
+              }
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01RB4T8VCWKT97AEC08yRmL1t",
+                "name": "Execute Python Script",
+                "title": "Filter Devices by Tag",
+                "type": "python3.script",
+                "base_type": "activity",
+                "properties": {
+                  "display_name": "Filter Devices by Tag",
+                  "script": "import json\n\ndevices = json.loads('''$activity.definition_activity_01RB4T8Q7R8N42vZxK3tMhF6n.output.response_body$''')\ntag_filter = '''$workflow.definition_workflow_01RB4T8MN3F7K2kZpH9wXcq1L.input.variable_workflow_01RB4T8MAWZ5K3qRnH6xLcS8j$'''.strip()\n\nfiltered = []\nfor device in devices:\n    device_tags = device.get('tags', []) or []\n    # Handle both string (legacy) and list (v1 API) tag formats\n    if isinstance(device_tags, str):\n        tag_list = [t.strip() for t in device_tags.split(' ') if t.strip()]\n    else:\n        tag_list = list(device_tags)\n    \n    if tag_filter:\n        if tag_filter in tag_list:\n            filtered.append({\n                'serial': device['serial'],\n                'name': device.get('name', 'Unnamed'),\n                'model': device.get('model', 'Unknown'),\n                'tags': ', '.join(tag_list)\n            })\n    else:\n        filtered.append({\n            'serial': device['serial'],\n            'name': device.get('name', 'Unnamed'),\n            'model': device.get('model', 'Unknown'),\n            'tags': ', '.join(tag_list) if tag_list else ''\n        })\n\ndevice_count = len(filtered)\ndevice_json = json.dumps(filtered)\n",
+                  "script_queries": [
+                    {
+                      "script_query": "device_json",
+                      "script_query_name": "device_json",
+                      "script_query_type": "string"
+                    },
+                    {
+                      "script_query": "device_count",
+                      "script_query_name": "device_count",
+                      "script_query_type": "integer"
+                    }
+                  ]
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01RB4T8XEYMV19CGE20ATpN3v",
+                "name": "Set Variables",
+                "title": "Set Device Count",
+                "type": "core.set_multiple_variables",
+                "base_type": "activity",
+                "properties": {
+                  "display_name": "Set Device Count",
+                  "variables_to_update": [
+                    {
+                      "variable_to_update": "$workflow.definition_workflow_01RB4T8MN3F7K2kZpH9wXcq1L.output.variable_workflow_01RB4T8MBXR6L4rSmJ7yMdT9k$",
+                      "variable_value_new": "$activity.definition_activity_01RB4T8VCWKT97AEC08yRmL1t.output.script_queries.device_count$"
+                    }
+                  ]
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01RB4T8WDXLU08BFD19zSnM2u",
+                "name": "Read Table from JSON",
+                "title": "Parse Filtered Device List",
+                "type": "corejava.read_table_from_json",
+                "base_type": "activity",
+                "properties": {
+                  "display_name": "Parse Filtered Device List",
+                  "input_json": "$activity.definition_activity_01RB4T8VCWKT97AEC08yRmL1t.output.script_queries.device_json$",
+                  "jsonpath_query": "$",
+                  "table_columns": [
+                    {
+                      "column_name": "serial",
+                      "column_type": "string"
+                    },
+                    {
+                      "column_name": "name",
+                      "column_type": "string"
+                    },
+                    {
+                      "column_name": "model",
+                      "column_type": "string"
+                    },
+                    {
+                      "column_name": "tags",
+                      "column_type": "string"
+                    }
+                  ]
+                },
+                "object_type": "definition_activity"
+              },
+              {
+                "unique_name": "definition_activity_01RB4T8YFZNW20DHF31BUqP4w",
+                "name": "For Each",
+                "title": "Reboot Each Device",
+                "type": "logic.for_each",
+                "base_type": "activity",
+                "properties": {
+                  "display_name": "Reboot Each Device",
+                  "source_array": "$activity.definition_activity_01RB4T8WDXLU08BFD19zSnM2u.output.read_table_from_json$"
+                },
+                "object_type": "definition_activity",
+                "actions": [
+                  {
+                    "unique_name": "definition_activity_01RB4T8ZG0OX31EIG42CVrQ5x",
+                    "name": "HTTP Request",
+                    "title": "Reboot Device",
+                    "type": "web-service.http_request",
+                    "base_type": "activity",
+                    "properties": {
+                      "accept": "application/json",
+                      "action_timeout": 180,
+                      "content_type": "application/json",
+                      "continue_on_error_status_code": true,
+                      "custom_headers": [
+                        {
+                          "name": "X-Cisco-Meraki-API-Key",
+                          "value": "$workflow.definition_workflow_01RB4T8MN3F7K2kZpH9wXcq1L.local.variable_workflow_01RB4T8M8VZ9J4pLmY2vFsG7k$"
+                        }
+                      ],
+                      "display_name": "Reboot Device",
+                      "method": "POST",
+                      "relative_url": "/devices/$activity.definition_activity_01RB4T8YFZNW20DHF31BUqP4w.input.source_array[@].serial$/reboot",
+                      "runtime_user": {
+                        "target_default": true
+                      },
+                      "target": {
+                        "override_workflow_target": false,
+                        "use_workflow_target": true
+                      }
+                    },
+                    "object_type": "definition_activity"
+                  },
+                  {
+                    "unique_name": "definition_activity_01RB4T90H1PY42FJH53DWsR6y",
+                    "name": "Condition Block",
+                    "title": "Check Reboot Response",
+                    "type": "logic.if_else",
+                    "base_type": "activity",
+                    "properties": {
+                      "display_name": "Check Reboot Response"
+                    },
+                    "object_type": "definition_activity",
+                    "blocks": [
+                      {
+                        "unique_name": "definition_activity_01RB4T91I2QZ53GKI64EXtS7z",
+                        "name": "Condition Branch",
+                        "title": "Reboot Accepted (202)",
+                        "type": "logic.condition_block",
+                        "base_type": "activity",
+                        "properties": {
+                          "display_name": "Reboot Accepted (202)",
+                          "condition": {
+                            "left_operand": "$activity.definition_activity_01RB4T8ZG0OX31EIG42CVrQ5x.output.status_code$",
+                            "operator": "eq",
+                            "right_operand": 202
+                          }
+                        },
+                        "object_type": "definition_activity",
+                        "actions": [
+                          {
+                            "unique_name": "definition_activity_01RB4T93K4SB75IMK86GZvU9B",
+                            "name": "Execute Python Script",
+                            "title": "Log Reboot Success",
+                            "type": "python3.script",
+                            "base_type": "activity",
+                            "properties": {
+                              "display_name": "Log Reboot Success",
+                              "script": "current_summary = '''$workflow.definition_workflow_01RB4T8MN3F7K2kZpH9wXcq1L.output.variable_workflow_01RB4T8MCYS7M5sToK8zNeU0l$'''\ndevice_name = '''$activity.definition_activity_01RB4T8YFZNW20DHF31BUqP4w.input.source_array[@].name$'''\ndevice_serial = '''$activity.definition_activity_01RB4T8YFZNW20DHF31BUqP4w.input.source_array[@].serial$'''\ndevice_model = '''$activity.definition_activity_01RB4T8YFZNW20DHF31BUqP4w.input.source_array[@].model$'''\n\nupdated_summary = current_summary + 'SUCCESS: ' + device_name + ' (' + device_model + ' - ' + device_serial + ')\\n'\n",
+                              "script_queries": [
+                                {
+                                  "script_query": "updated_summary",
+                                  "script_query_name": "updated_summary",
+                                  "script_query_type": "string"
+                                }
+                              ]
+                            },
+                            "object_type": "definition_activity"
+                          },
+                          {
+                            "unique_name": "definition_activity_01RB4T96N7VE08LPN19J2yX2E",
+                            "name": "Set Variables",
+                            "title": "Update Summary - Success",
+                            "type": "core.set_multiple_variables",
+                            "base_type": "activity",
+                            "properties": {
+                              "display_name": "Update Summary - Success",
+                              "variables_to_update": [
+                                {
+                                  "variable_to_update": "$workflow.definition_workflow_01RB4T8MN3F7K2kZpH9wXcq1L.output.variable_workflow_01RB4T8MCYS7M5sToK8zNeU0l$",
+                                  "variable_value_new": "$activity.definition_activity_01RB4T93K4SB75IMK86GZvU9B.output.script_queries.updated_summary$"
+                                }
+                              ]
+                            },
+                            "object_type": "definition_activity"
+                          }
+                        ]
+                      },
+                      {
+                        "unique_name": "definition_activity_01RB4T92J3RA64HLJ75FYuT8A",
+                        "name": "Condition Branch",
+                        "title": "Reboot Failed",
+                        "type": "logic.condition_block",
+                        "base_type": "activity",
+                        "properties": {
+                          "display_name": "Reboot Failed",
+                          "condition": {
+                            "left_operand": "$activity.definition_activity_01RB4T8ZG0OX31EIG42CVrQ5x.output.status_code$",
+                            "operator": "ne",
+                            "right_operand": 202
+                          }
+                        },
+                        "object_type": "definition_activity",
+                        "actions": [
+                          {
+                            "unique_name": "definition_activity_01RB4T94L5TC86JNL97H0wV0C",
+                            "name": "Execute Python Script",
+                            "title": "Log Reboot Failure",
+                            "type": "python3.script",
+                            "base_type": "activity",
+                            "properties": {
+                              "display_name": "Log Reboot Failure",
+                              "script": "current_summary = '''$workflow.definition_workflow_01RB4T8MN3F7K2kZpH9wXcq1L.output.variable_workflow_01RB4T8MCYS7M5sToK8zNeU0l$'''\ndevice_name = '''$activity.definition_activity_01RB4T8YFZNW20DHF31BUqP4w.input.source_array[@].name$'''\ndevice_serial = '''$activity.definition_activity_01RB4T8YFZNW20DHF31BUqP4w.input.source_array[@].serial$'''\ndevice_model = '''$activity.definition_activity_01RB4T8YFZNW20DHF31BUqP4w.input.source_array[@].model$'''\nstatus_code = '$activity.definition_activity_01RB4T8ZG0OX31EIG42CVrQ5x.output.status_code$'\n\nupdated_summary = current_summary + 'FAILED (HTTP ' + str(status_code) + '): ' + device_name + ' (' + device_model + ' - ' + device_serial + ')\\n'\n",
+                              "script_queries": [
+                                {
+                                  "script_query": "updated_summary",
+                                  "script_query_name": "updated_summary",
+                                  "script_query_type": "string"
+                                }
+                              ]
+                            },
+                            "object_type": "definition_activity"
+                          },
+                          {
+                            "unique_name": "definition_activity_01RB4T97P8WF19MQO20K3zY3F",
+                            "name": "Set Variables",
+                            "title": "Update Summary - Failure",
+                            "type": "core.set_multiple_variables",
+                            "base_type": "activity",
+                            "properties": {
+                              "display_name": "Update Summary - Failure",
+                              "variables_to_update": [
+                                {
+                                  "variable_to_update": "$workflow.definition_workflow_01RB4T8MN3F7K2kZpH9wXcq1L.output.variable_workflow_01RB4T8MCYS7M5sToK8zNeU0l$",
+                                  "variable_value_new": "$activity.definition_activity_01RB4T94L5TC86JNL97H0wV0C.output.script_queries.updated_summary$"
+                                }
+                              ]
+                            },
+                            "object_type": "definition_activity"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "unique_name": "definition_activity_01RB4T95M6UD97KOM08I1xW1D",
+                    "name": "Sleep",
+                    "title": "Rate Limit Delay (60s)",
+                    "type": "core.sleep",
+                    "base_type": "activity",
+                    "properties": {
+                      "display_name": "Rate Limit Delay (60s)",
+                      "sleep_interval": 60
+                    },
+                    "object_type": "definition_activity"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "unique_name": "definition_activity_01RB4T8TATIR75yCAN6wPkJ9r",
+            "name": "Condition Branch",
+            "title": "API Error",
+            "type": "logic.condition_block",
+            "base_type": "activity",
+            "properties": {
+              "display_name": "API Error",
+              "condition": {
+                "left_operand": "$activity.definition_activity_01RB4T8Q7R8N42vZxK3tMhF6n.output.status_code$",
+                "operator": "ne",
+                "right_operand": 200
+              }
+            },
+            "object_type": "definition_activity",
+            "actions": [
+              {
+                "unique_name": "definition_activity_01RB4T8UBVJS86zDBP7xQlK0s",
+                "name": "Completed",
+                "title": "Failed - Could Not Retrieve Devices",
+                "type": "logic.completed",
+                "base_type": "activity",
+                "properties": {
+                  "display_name": "Failed - Could Not Retrieve Devices",
+                  "completion_type": "failed-completed",
+                  "result_message": "Failed to retrieve device list from network. HTTP Status: $activity.definition_activity_01RB4T8Q7R8N42vZxK3tMhF6n.output.status_code$ - Response: $activity.definition_activity_01RB4T8Q7R8N42vZxK3tMhF6n.output.response_body$"
+                },
+                "object_type": "definition_activity"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "categories": [
+      "category_01RB4T8GMZR8L5qMoZ4xNeS7k"
+    ]
+  },
+  "categories": {
+    "category_01RB4T8GMZR8L5qMoZ4xNeS7k": {
+      "unique_name": "category_01RB4T8GMZR8L5qMoZ4xNeS7k",
+      "name": "Building Device Operations",
+      "title": "Building Device Operations",
+      "type": "basic.category",
+      "base_type": "category",
+      "category_type": "custom",
+      "object_type": "category"
+    }
+  },
+  "targets": {
+    "definition_target_01RB4T8FNZQ7K4pLnY3wMeR6j": {
+      "unique_name": "definition_target_01RB4T8FNZQ7K4pLnY3wMeR6j",
+      "name": "Meraki Dashboard API",
+      "title": "Meraki Dashboard API v1",
+      "type": "web-service.endpoint",
+      "base_type": "target",
+      "object_type": "definition_target",
+      "properties": {
+        "display_name": "Meraki Dashboard API v1",
+        "host": "api.meraki.com",
+        "path": "/api/v1",
+        "protocol": "https"
+      }
+    }
+  }
+}
