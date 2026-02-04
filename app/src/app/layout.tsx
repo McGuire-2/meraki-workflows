@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -6,7 +6,11 @@ export const metadata: Metadata = {
   description: 'AI-Powered Network Automation - Generate Meraki Workflow JSON from natural language',
   keywords: 'Meraki, Network, Automation, Workflow, AI, Cisco',
   authors: [{ name: 'Meraki Workflow Builder' }],
-  viewport: 'width=device-width, initial-scale=1',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
   themeColor: '#0f172a',
 };
 

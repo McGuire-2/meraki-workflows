@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { toast } from '@/components/Toast';
 
 interface WorkflowResult {
   explanation: string;
@@ -29,21 +30,16 @@ export function WorkflowCard({ workflow }: WorkflowCardProps) {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    toast('Workflow downloaded', 'success');
   };
 
   const copyToClipboard = async () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(workflow.json, null, 2));
-      // Could add a toast notification here
-      alert('Workflow JSON copied to clipboard!');
-    } catch (err) {
-      console.error('Failed to copy:', err);
-      alert('Failed to copy to clipboard');
+      toast('Copied to clipboard', 'success');
+    } catch {
+      toast('Failed to copy to clipboard', 'error');
     }
-  };
-
-  const formatJsonForDisplay = (obj: any): string => {
-    return JSON.stringify(obj, null, 2);
   };
 
   const getStepIcon = (stepText: string): string => {
@@ -165,7 +161,7 @@ export function WorkflowCard({ workflow }: WorkflowCardProps) {
             </div>
             <pre className="bg-slate-900 p-4 rounded-lg overflow-x-auto text-sm border border-slate-600">
               <code className="text-slate-200">
-                {formatJsonForDisplay(workflow.json)}
+                {JSON.stringify(workflow.json, null, 2)}
               </code>
             </pre>
           </div>

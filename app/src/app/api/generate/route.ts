@@ -7,9 +7,17 @@ interface Message {
   timestamp: Date;
 }
 
+interface SettingsData {
+  endpointUrl: string;
+  modelName: string;
+  apiKey: string;
+  provider: 'ollama' | 'openai' | 'anthropic';
+}
+
 interface GenerateRequest {
   message: string;
   history: Message[];
+  settings?: Partial<SettingsData>;
 }
 
 interface WorkflowResult {
@@ -217,7 +225,37 @@ Steps:
 
 Always generate complete, working JSON that follows the exact schema shown in the examples.`;
 
-// Function to generate a random 27-character alphanumeric ID
+// Resolve settings: body > env vars > defaults
+function resolveSettings(bodySettings?: Partial<SettingsData>): SettingsData {
+  const envProvider = process.env.LLM_PROVIDER as SettingsData['provider'] | undefined;
+  const envApiKey = process.env.LLM_API_KEY;
+  const envModel = process.env.LLM_MODEL;
+  const envEndpoint = process.env.LLM_ENDPOINT_URL;
+
+  // Start with defaults
+  const settings: SettingsData = {
+    provider: 'ollama',
+    endpointUrl: 'http://localhost:11434/v1',
+    modelName: 'qwen2.5-coder:14b',
+    apiKey: '',
+  };
+
+  // Layer env vars
+  if (envProvider) settings.provider = envProvider;
+  if (envApiKey) settings.apiKey = envApiKey;
+  if (envModel) settings.modelName = envModel;
+  if (envEndpoint) settings.endpointUrl = envEndpoint;
+
+  // Layer client-sent settings (highest priority)
+  if (bodySettings?.provider) settings.provider = bodySettings.provider;
+  if (bodySettings?.apiKey) settings.apiKey = bodySettings.apiKey;
+  if (bodySettings?.modelName) settings.modelName = bodySettings.modelName;
+  if (bodySettings?.endpointUrl) settings.endpointUrl = bodySettings.endpointUrl;
+
+  return settings;
+}
+
+// Generate a random 27-character alphanumeric ID
 function generateId(): string {
   const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
   let result = '';
@@ -227,51 +265,32 @@ function generateId(): string {
   return result;
 }
 
-// Function to get settings from request (could be from headers or body)
-function getSettings() {
-  // Default settings - in a real app, these would come from user settings
-  return {
-    endpointUrl: 'http://localhost:11434/v1',
-    modelName: 'qwen2.5-coder:14b',
-    apiKey: '',
-    provider: 'ollama'
-  };
-}
-
-// Function to parse workflow response
+// Parse workflow response from the LLM
 function parseWorkflowResponse(response: string): WorkflowResult {
   let explanation = '';
   const steps: string[] = [];
   let json: any = {};
-  
-  // Extract explanation (everything before "Steps:")
+
   const stepsMatch = response.match(/Steps:\s*\n([\s\S]*?)(\n```json|$)/);
   if (stepsMatch) {
     explanation = response.substring(0, response.indexOf('Steps:')).trim();
-    
-    // Extract steps
     const stepsText = stepsMatch[1];
-    const stepLines = stepsText.split('\n');
-    for (const line of stepLines) {
+    for (const line of stepsText.split('\n')) {
       const trimmed = line.trim();
       if (trimmed && (trimmed.match(/^\d+\./) || trimmed.startsWith('-'))) {
         steps.push(trimmed.replace(/^\d+\.\s*/, '').replace(/^-\s*/, ''));
       }
     }
   } else {
-    // Fallback: take first paragraph as explanation
     const paragraphs = response.split('\n\n');
     explanation = paragraphs[0] || 'Workflow generated successfully.';
   }
-  
-  // Extract JSON
+
   const jsonMatch = response.match(/```json\s*\n([\s\S]*?)\n```/);
   if (jsonMatch) {
     try {
       json = JSON.parse(jsonMatch[1]);
-    } catch (error) {
-      console.error('Failed to parse JSON from response:', error);
-      // Provide a minimal valid structure if parsing fails
+    } catch {
       json = {
         workflow: {
           unique_name: `definition_workflow_${generateId()}`,
@@ -283,85 +302,136 @@ function parseWorkflowResponse(response: string): WorkflowResult {
           properties: {},
           object_type: 'definition_workflow',
           actions: [],
-          categories: ['category_01QR2K8FMZQ7K4pLnY3wMeR6jHzFgTsC1rN']
+          categories: ['category_01QR2K8FMZQ7K4pLnY3wMeR6jHzFgTsC1rN'],
         },
         categories: {
-          'category_01QR2K8FMZQ7K4pLnY3wMeR6jHzFgTsC1rN': {
+          category_01QR2K8FMZQ7K4pLnY3wMeR6jHzFgTsC1rN: {
             unique_name: 'category_01QR2K8FMZQ7K4pLnY3wMeR6jHzFgTsC1rN',
             name: 'University Network Operations',
             title: 'University Network Operations',
             type: 'basic.category',
             base_type: 'category',
             category_type: 'custom',
-            object_type: 'category'
-          }
+            object_type: 'category',
+          },
         },
-        targets: {}
+        targets: {},
       };
     }
   }
-  
-  return {
-    explanation,
-    steps,
-    json,
-    raw: response
-  };
+
+  return { explanation, steps, json, raw: response };
 }
+
+// --- Provider-specific LLM callers ---
+
+async function callOpenAICompatible(
+  settings: SettingsData,
+  messages: { role: string; content: string }[]
+): Promise<string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (settings.apiKey) {
+    headers['Authorization'] = `Bearer ${settings.apiKey}`;
+  }
+
+  const response = await fetch(`${settings.endpointUrl}/chat/completions`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      model: settings.modelName,
+      messages,
+      temperature: 0.1,
+      max_tokens: 4000,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`${settings.provider} API error ${response.status}: ${errorText}`);
+  }
+
+  const data = await response.json();
+  return data.choices?.[0]?.message?.content || '';
+}
+
+async function callAnthropic(
+  settings: SettingsData,
+  messages: { role: string; content: string }[]
+): Promise<string> {
+  if (!settings.apiKey) {
+    throw new Error('Anthropic API key is required');
+  }
+
+  // Separate system message from conversation messages
+  const systemMessage = messages.find((m) => m.role === 'system')?.content || '';
+  const conversationMessages = messages
+    .filter((m) => m.role !== 'system')
+    .map((m) => ({
+      role: m.role as 'user' | 'assistant',
+      content: m.content,
+    }));
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': settings.apiKey,
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify({
+      model: settings.modelName,
+      max_tokens: 4096,
+      system: systemMessage,
+      messages: conversationMessages,
+      temperature: 0.1,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Anthropic API error ${response.status}: ${errorText}`);
+  }
+
+  const data = await response.json();
+  // Anthropic returns content as an array of blocks
+  const textBlock = data.content?.find((b: any) => b.type === 'text');
+  return textBlock?.text || '';
+}
+
+// --- Main handler ---
 
 export async function POST(request: NextRequest) {
   try {
-    const { message, history }: GenerateRequest = await request.json();
-    
+    const { message, history, settings: bodySettings }: GenerateRequest =
+      await request.json();
+
     if (!message?.trim()) {
-      return NextResponse.json(
-        { error: 'Message is required' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Message is required' }, { status: 400 });
     }
 
-    const settings = getSettings();
-    
-    // Build conversation history for context
+    const settings = resolveSettings(bodySettings);
+
+    // Build conversation messages
     const messages = [
       { role: 'system', content: SYSTEM_PROMPT },
-      ...history.slice(-4).map(h => ({
+      ...history.slice(-4).map((h) => ({
         role: h.role === 'user' ? 'user' : 'assistant',
-        content: h.content
+        content: h.content,
       })),
-      { role: 'user', content: message }
+      { role: 'user', content: message },
     ];
 
-    // Call the LLM
-    const response = await fetch(`${settings.endpointUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(settings.provider === 'openai' && settings.apiKey 
-          ? { 'Authorization': `Bearer ${settings.apiKey}` }
-          : {}
-        )
-      },
-      body: JSON.stringify({
-        model: settings.modelName,
-        messages,
-        temperature: 0.1, // Lower temperature for more consistent JSON generation
-        max_tokens: 4000
-      })
-    });
+    let aiResponse: string;
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('LLM API error:', response.status, errorText);
-      return NextResponse.json(
-        { error: `LLM API error: ${response.status} ${errorText}` },
-        { status: 500 }
-      );
+    if (settings.provider === 'anthropic') {
+      aiResponse = await callAnthropic(settings, messages);
+    } else {
+      // 'ollama' and 'openai' both use the OpenAI-compatible endpoint
+      aiResponse = await callOpenAICompatible(settings, messages);
     }
 
-    const data = await response.json();
-    const aiResponse = data.choices?.[0]?.message?.content || '';
-    
     if (!aiResponse) {
       return NextResponse.json(
         { error: 'Empty response from AI service' },
@@ -369,15 +439,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Parse the response to extract components
     const workflowResult = parseWorkflowResponse(aiResponse);
-    
     return NextResponse.json(workflowResult);
-
   } catch (error) {
     console.error('Generate workflow error:', error);
+    const msg =
+      error instanceof Error ? error.message : 'Unknown error';
     return NextResponse.json(
-      { error: 'Failed to generate workflow. Please check that your AI service is running.' },
+      { error: `Failed to generate workflow: ${msg}` },
       { status: 500 }
     );
   }

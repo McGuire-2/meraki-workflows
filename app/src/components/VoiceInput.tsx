@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { toast } from '@/components/Toast';
 
 interface VoiceInputProps {
   onVoiceInput: (text: string) => void;
@@ -42,7 +43,7 @@ export function VoiceInput({ onVoiceInput }: VoiceInputProps) {
       console.error('Speech recognition error:', event.error);
       setIsListening(false);
       if (event.error === 'not-allowed') {
-        alert('Microphone access denied. Please enable microphone permissions and try again.');
+        toast('Microphone access denied. Enable permissions and try again.', 'error');
       }
     };
 
