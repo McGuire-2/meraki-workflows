@@ -160,3 +160,19 @@ textarea {
 .chat-message-ai {
   background: linear-gradient(135deg, #374151 0%, #4b5563 100%);
 }
+
+/* Toast slide-in animation */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-toast-in {
+  animation: toast-in 0.3s ease-out;
+}

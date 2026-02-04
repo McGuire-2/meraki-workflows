@@ -1,10 +1,14 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { VoiceInput } from '@/components/VoiceInput';
 import { WorkflowCard } from '@/components/WorkflowCard';
-import { Settings, loadSettings, type SettingsData } from '@/components/Settings';
-import { ToastContainer, toast } from '@/components/Toast';
+import { Settings } from '@/components/Settings';
+import { ToastContainer } from '@/components/Toast';
+import { ExamplePrompts } from '@/components/ExamplePrompts';
+import { TemplateGallery } from '@/components/TemplateGallery';
+import { RefinementChips } from '@/components/RefinementChips';
+import { WorkflowTemplate } from '@/components/templates-data';
 
 interface Message {
   id: string;
@@ -20,81 +24,68 @@ interface WorkflowResult {
   raw: string;
 }
 
-const PROVIDER_LABELS: Record<string, string> = {
-  ollama: 'Ollama',
-  openai: 'OpenAI',
-  anthropic: 'Claude',
-};
-
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
   const [workflow, setWorkflow] = useState<WorkflowResult | null>(null);
-  const [activeSettings, setActiveSettings] = useState<SettingsData | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setActiveSettings(loadSettings());
-  }, []);
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isLoading]);
+    scrollToBottom();
+  }, [messages, workflow, isLoading]);
 
   const addMessage = (content: string, role: 'user' | 'ai') => {
     const message: Message = {
       id: Math.random().toString(36).substring(7),
       content,
       role,
-      timestamp: new Date(),
+      timestamp: new Date()
     };
-    setMessages((prev) => [...prev, message]);
+    setMessages(prev => [...prev, message]);
   };
 
-  const sendMessage = async () => {
-    if (!input.trim() || isLoading) return;
+  const sendMessage = async (overrideInput?: string) => {
+    const userMessage = (overrideInput ?? input).trim();
+    if (!userMessage || isLoading) return;
 
-    const userMessage = input.trim();
     setInput('');
     addMessage(userMessage, 'user');
     setIsLoading(true);
     setWorkflow(null);
 
-    const settings = loadSettings();
-
     try {
       const response = await fetch('/api/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           message: userMessage,
           history: messages.slice(-6),
-          settings: {
-            provider: settings.provider,
-            endpointUrl: settings.endpointUrl,
-            modelName: settings.modelName,
-            apiKey: settings.apiKey,
-          },
         }),
       });
 
       if (!response.ok) {
-        const err = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
-        throw new Error(err.error || `Request failed (${response.status})`);
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
 
       const data: WorkflowResult = await response.json();
+
       addMessage(data.explanation, 'ai');
       setWorkflow(data);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Unknown error';
+      console.error('Error generating workflow:', error);
       addMessage(
-        `Sorry, I encountered an error generating the workflow. ${msg}`,
+        'Sorry, I encountered an error generating the workflow. Please check that the AI service is running and try again.',
         'ai'
       );
-      toast(msg, 'error');
     } finally {
       setIsLoading(false);
     }
@@ -108,16 +99,35 @@ export default function Home() {
   };
 
   const handleVoiceInput = (text: string) => {
-    setInput((prev) => (prev ? prev + ' ' + text : text));
+    setInput(prev => prev + ' ' + text);
   };
 
-  const handleSettingsSaved = (s: SettingsData) => {
-    setActiveSettings(s);
+  const handleExampleSelect = (prompt: string) => {
+    sendMessage(prompt);
   };
 
-  const providerLabel = activeSettings
-    ? PROVIDER_LABELS[activeSettings.provider] || activeSettings.provider
-    : '…';
+  const handleTemplateSelect = (template: WorkflowTemplate) => {
+    setShowTemplates(false);
+    // Build a synthetic workflow result from the template
+    const wf = template.json?.workflow as any;
+    const steps = (wf?.actions || []).map((a: any) => a.title || a.name || 'Action');
+    const explanation = wf?.properties?.description || template.description;
+
+    const result: WorkflowResult = {
+      explanation,
+      steps,
+      json: template.json,
+      raw: JSON.stringify(template.json, null, 2),
+    };
+
+    addMessage(`Load template: ${template.title}`, 'user');
+    addMessage(explanation, 'ai');
+    setWorkflow(result);
+  };
+
+  const handleRefinement = (prompt: string) => {
+    sendMessage(prompt);
+  };
 
   return (
     <div className="flex flex-col h-screen bg-slate-950 text-white">
@@ -130,26 +140,19 @@ export default function Home() {
             <h1 className="text-xl font-bold text-cyan-400">Meraki Workflow Builder</h1>
             <p className="text-sm text-slate-400">AI-Powered Network Automation</p>
           </div>
-          <div className="flex items-center gap-3">
-            {/* Provider badge */}
-            <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">
-              <span
-                className={`inline-block w-2 h-2 rounded-full ${
-                  activeSettings?.apiKey || activeSettings?.provider === 'ollama'
-                    ? 'bg-emerald-400'
-                    : 'bg-amber-400'
-                }`}
-              />
-              <span>{providerLabel}</span>
-              {activeSettings?.modelName && (
-                <>
-                  <span className="text-slate-600">·</span>
-                  <span className="text-slate-500 max-w-[120px] truncate">
-                    {activeSettings.modelName}
-                  </span>
-                </>
-              )}
-            </div>
+          <div className="flex items-center gap-2">
+            {/* Template Gallery button */}
+            <button
+              onClick={() => setShowTemplates(true)}
+              className="p-2 hover:bg-slate-800 rounded-md transition-colors text-slate-400 hover:text-cyan-400"
+              aria-label="Template Gallery"
+              title="Template Gallery"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+            </button>
+            {/* Settings button */}
             <button
               onClick={() => setShowSettings(true)}
               className="p-2 hover:bg-slate-800 rounded-md transition-colors"
@@ -167,17 +170,14 @@ export default function Home() {
       {/* Chat Messages */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.length === 0 && (
-          <div className="text-center text-slate-400 mt-20">
+          <div className="text-center text-slate-400 mt-12">
             <div className="text-6xl mb-4">🤖</div>
-            <h2 className="text-2xl font-semibold text-white mb-2">
-              Welcome to Meraki Workflow Builder
-            </h2>
-            <p className="max-w-2xl mx-auto leading-relaxed">
-              Describe what you want your Meraki network to do in plain English, and
-              I&apos;ll generate a complete workflow JSON file. Try something like
-              &ldquo;Reboot all access points in network N_123456789&rdquo; or
-              &ldquo;Update the guest WiFi password to NewPass123&rdquo;.
+            <h2 className="text-2xl font-semibold text-white mb-2">Welcome to Meraki Workflow Builder</h2>
+            <p className="max-w-2xl mx-auto leading-relaxed mb-2">
+              Describe what you want your Meraki network to do in plain English, and I&apos;ll generate a complete workflow JSON file.
             </p>
+            <p className="text-sm text-slate-500 mb-2">Try one of these examples:</p>
+            <ExamplePrompts onSelect={handleExampleSelect} />
           </div>
         )}
 
@@ -205,16 +205,18 @@ export default function Home() {
           <div className="flex justify-start">
             <div className="bg-slate-800 rounded-lg p-4 max-w-xs">
               <div className="flex items-center space-x-2">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-cyan-400" />
-                <span className="text-slate-300">Generating workflow…</span>
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-cyan-400"></div>
+                <span className="text-slate-300">Generating workflow...</span>
               </div>
             </div>
           </div>
         )}
 
+        {/* Workflow Card + Refinement Chips */}
         {workflow && (
           <div className="mt-6">
             <WorkflowCard workflow={workflow} />
+            <RefinementChips onSelect={handleRefinement} />
           </div>
         )}
 
@@ -228,7 +230,7 @@ export default function Home() {
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyPress}
+              onKeyPress={handleKeyPress}
               placeholder="Describe what you want your Meraki network to do..."
               rows={1}
               className="w-full resize-none bg-slate-800 border border-slate-600 rounded-lg p-3 pr-12 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
@@ -237,7 +239,7 @@ export default function Home() {
             <VoiceInput onVoiceInput={handleVoiceInput} />
           </div>
           <button
-            onClick={sendMessage}
+            onClick={() => sendMessage()}
             disabled={isLoading || !input.trim()}
             className="px-6 py-3 bg-cyan-600 hover:bg-cyan-700 disabled:bg-slate-600 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
           >
@@ -248,9 +250,14 @@ export default function Home() {
 
       {/* Settings Modal */}
       {showSettings && (
-        <Settings
-          onClose={() => setShowSettings(false)}
-          onSaved={handleSettingsSaved}
+        <Settings onClose={() => setShowSettings(false)} />
+      )}
+
+      {/* Template Gallery Modal */}
+      {showTemplates && (
+        <TemplateGallery
+          onSelect={handleTemplateSelect}
+          onClose={() => setShowTemplates(false)}
         />
       )}
     </div>

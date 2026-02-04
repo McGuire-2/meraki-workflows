@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { toast } from '@/components/Toast';
+import { toast } from './Toast';
 
 interface WorkflowResult {
   explanation: string;
@@ -14,8 +14,44 @@ interface WorkflowCardProps {
   workflow: WorkflowResult;
 }
 
+interface ValidationResult {
+  valid: boolean;
+  actionCount: number;
+  variableCount: number;
+  targetCount: number;
+  categoryCount: number;
+  missing: string[];
+}
+
+function validateWorkflow(json: any): ValidationResult {
+  const missing: string[] = [];
+  const wf = json?.workflow;
+
+  if (!wf?.unique_name && !wf?.name) missing.push('unique_name');
+  if (!wf?.actions || !Array.isArray(wf.actions) || wf.actions.length === 0) missing.push('actions');
+  if (!wf?.variables || !Array.isArray(wf.variables)) missing.push('variables');
+  if (!json?.targets || Object.keys(json.targets).length === 0) missing.push('targets');
+  if (!json?.categories || Object.keys(json.categories).length === 0) missing.push('categories');
+
+  const actionCount = Array.isArray(wf?.actions) ? wf.actions.length : 0;
+  const variableCount = Array.isArray(wf?.variables) ? wf.variables.length : 0;
+  const targetCount = json?.targets ? Object.keys(json.targets).length : 0;
+  const categoryCount = json?.categories ? Object.keys(json.categories).length : 0;
+
+  return {
+    valid: missing.length === 0,
+    actionCount,
+    variableCount,
+    targetCount,
+    categoryCount,
+    missing,
+  };
+}
+
 export function WorkflowCard({ workflow }: WorkflowCardProps) {
   const [expandedSection, setExpandedSection] = useState<'overview' | 'steps' | 'json'>('overview');
+
+  const validation = validateWorkflow(workflow.json);
 
   const downloadWorkflow = () => {
     const workflowName = workflow.json?.workflow?.name || 'meraki-workflow';
@@ -30,16 +66,21 @@ export function WorkflowCard({ workflow }: WorkflowCardProps) {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast('Workflow downloaded', 'success');
+    toast('Workflow downloaded!', 'success');
   };
 
   const copyToClipboard = async () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(workflow.json, null, 2));
-      toast('Copied to clipboard', 'success');
-    } catch {
+      toast('Workflow JSON copied to clipboard!', 'success');
+    } catch (err) {
+      console.error('Failed to copy:', err);
       toast('Failed to copy to clipboard', 'error');
     }
+  };
+
+  const formatJsonForDisplay = (obj: any): string => {
+    return JSON.stringify(obj, null, 2);
   };
 
   const getStepIcon = (stepText: string): string => {
@@ -86,6 +127,42 @@ export function WorkflowCard({ workflow }: WorkflowCardProps) {
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Validation Badge */}
+      <div
+        className={`px-6 py-2.5 border-b flex items-center justify-between text-sm ${
+          validation.valid
+            ? 'bg-emerald-500/10 border-emerald-500/20'
+            : 'bg-amber-500/10 border-amber-500/20'
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {validation.valid ? (
+            <>
+              <span className="text-emerald-400 font-medium">✅ Valid Schema</span>
+              <span className="text-slate-400">—</span>
+              <span className="text-slate-300">
+                {validation.actionCount} action{validation.actionCount !== 1 ? 's' : ''} ·{' '}
+                {validation.variableCount} variable{validation.variableCount !== 1 ? 's' : ''} ·{' '}
+                {validation.targetCount} target{validation.targetCount !== 1 ? 's' : ''}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="text-amber-400 font-medium">⚠️ Incomplete</span>
+              <span className="text-slate-400">—</span>
+              <span className="text-slate-400 text-xs">
+                Missing: {validation.missing.join(', ')}
+              </span>
+            </>
+          )}
+        </div>
+        {validation.categoryCount > 0 && (
+          <span className="text-xs text-slate-500">
+            {validation.categoryCount} categor{validation.categoryCount !== 1 ? 'ies' : 'y'}
+          </span>
+        )}
       </div>
 
       {/* Navigation Tabs */}
@@ -161,7 +238,7 @@ export function WorkflowCard({ workflow }: WorkflowCardProps) {
             </div>
             <pre className="bg-slate-900 p-4 rounded-lg overflow-x-auto text-sm border border-slate-600">
               <code className="text-slate-200">
-                {JSON.stringify(workflow.json, null, 2)}
+                {formatJsonForDisplay(workflow.json)}
               </code>
             </pre>
           </div>
